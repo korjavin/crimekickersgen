@@ -419,6 +419,13 @@ def stroke(points, width, m=28, blunt=1.3):
 class Hero:
     def __init__(self, name, joints):
         """joints: {bone: (head, tail, parent)}."""
+        for o in bpy.data.objects:                      # heroes look up their own parts by plain name while they are built
+            top = o
+            while top.parent:
+                top = top.parent
+            if top != o and top.type == "ARMATURE" and ":" not in o.name:
+                o.name = f"{top.name}:{o.name}"
+        self.bend = {}                                  # {bone: Quaternion}: joints bent from rest, see hands.py
         arm = bpy.data.armatures.new(name)
         self.rig = bpy.data.objects.new(name, arm)
         bpy.context.collection.objects.link(self.rig)
@@ -474,6 +481,9 @@ class Hero:
                 d = Vector(self.joints[n][1]) - Vector(self.joints[n][0])
                 q = d.rotation_difference(Vector(aims[n])) if not isinstance(aims[n], Quaternion) else aims[n]
                 m = Matrix.Translation(m.to_translation()) @ (q.to_matrix() @ self.rest[n].to_3x3()).to_4x4()
+            elif n in self.bend:
+                R = self.rest[n].to_3x3()
+                m = m @ (R.inverted() @ self.bend[n].to_matrix() @ R).to_4x4()
             if turn and n in turn:
                 m = Matrix.Translation(m.to_translation()) @ (turn[n].to_matrix() @ m.to_3x3()).to_4x4()
             M[n] = m

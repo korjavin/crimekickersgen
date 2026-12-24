@@ -611,7 +611,7 @@ def clean_shadows():
     """EEVEE draws shadows between things that nearly touch ragged at any resolution: the skirt on the trousers, the coat
     on the straps and swords. So every sun gets a twin that lights only those and is not blocked by coat, hair and head.
     Safe to call again; build() and coat() call it for the suns there are."""
-    named = lambda *n: [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(n) and not o.name.endswith(".ink")]
+    named = lambda *n: [o for o in bpy.data.objects if o.type == "MESH" and o.name.removeprefix("primm:").startswith(n) and not o.name.endswith(".ink")]
     lit, off = named("trousers", "harness", "grip", "wrap", "guard", "pommel", "sheath", "keeper", "clasp"), named("coat", "collar", "hair", "head")
     def group(name, objects, state):
         c = bpy.data.collections.new("light." + name)

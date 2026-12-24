@@ -96,7 +96,22 @@ def build():
         J["thigh." + k] = (P(s * 106, 0, 592), P(s * 108, 0, 785), "hips")
         J["shin." + k] = (P(s * 108, 0, 785), P(s * 123, -8, 1015), "thigh." + k)
         J["foot." + k] = (P(s * 123, -8, 1015), P(s * 134, 105, 1088), "shin." + k)
+    # Three shared rows of finger joints per hand, in the unrolled rest position.
+    grip = {}
+    for s, k in ((1, "L"), (-1, "R")):
+        H = [Vector(p) for p in J["hand." + k][:2]]
+        a = (H[1] - H[0]).normalized()
+        n = Quaternion(a, -s * .38) @ (Vector((s, 0, 0)) - a * a.x * s).normalized()
+        back = Quaternion(a * s, -math.pi / 2 * ROLL["hand."]).inverted()
+        c, bend, up = a * S(74) + n * S(12), 0, "hand." + k
+        for i, (l, b) in enumerate(((36, .10), (29, .62), (24, .70))):
+            bend += b
+            e = c + (a * math.cos(bend) - n * math.sin(bend)) * S(l)
+            J[f"grip{i}.{k}"] = (H[0] + back @ c, H[0] + back @ e, up)
+            up, c = f"grip{i}.{k}", e
+        grip[k] = back @ a.cross(-n)
     h = kit.Hero("rtv02", J)
+    h.grip = grip
     # The arms are drawn palm inward; at rest they are unrolled by what mocap.Move adds, as on the other heroes.
     h.hang = {}
     for s, k in ((1, "L"), (-1, "R")):
@@ -114,8 +129,9 @@ def build():
         o.data.set_sharp_from_angle(angle=math.radians(sharp))
         a = o.data.attributes.new("zone", "FLOAT", "POINT")
         a.data.foreach_set("value", zone or [-1.0] * len(o.data.vertices))
-        if bone in h.hang:
-            q, c = h.hang[bone].inverted(), Vector(J[bone][0])
+        held = "hand." + bone[-1] if bone.startswith("grip") else bone
+        if held in h.hang:
+            q, c = h.hang[held].inverted(), Vector(J[held][0])
             for v in o.data.vertices:
                 v.co = c + q @ (v.co - c)
         h.skin(o, [bone])
@@ -327,8 +343,9 @@ def build():
             for i, (l, b) in enumerate(joints):
                 bend += b
                 e = c + (d * math.cos(bend) + bend_to * math.sin(bend)) * S(l)
-                turned(f"{name}.{i}.{k}", c.lerp(e, .04), c.lerp(e, 1.02), [(0, r * .72), (.08, r * .92), (.2, r), (.78, r * .95), (.92, r * .82), (1, r * (.55 if i == len(joints) - 1 else .72))], steel, hand, .0026, m=20)
-                put("joint", kit.ball(c, (S(r * .74),) * 3), dark, hand, 0)
+                on = f"grip{i}.{k}" if name != "thumb" else hand
+                turned(f"{name}.{i}.{k}", c.lerp(e, .04), c.lerp(e, 1.02), [(0, r * .72), (.08, r * .92), (.2, r), (.78, r * .95), (.92, r * .82), (1, r * (.55 if i == len(joints) - 1 else .72))], steel, on, .0026, m=20)
+                put("joint", kit.ball(c, (S(r * .74),) * 3), dark, on, 0)
                 c, r = e, r * .93
         for i, (fwd, l) in enumerate(((37, 1.0), (12.5, 1.08), (-12.5, 1.04), (-37, .92))):
             digit(f"finger{i}", q(74, fwd, 12), a, -n, ((36 * l, .10), (29 * l, .55 + .05 * i), (24 * l, .62 + .05 * i)), 12.2)
@@ -415,6 +432,12 @@ def scanner():
     c = mix(op("MULTIPLY", op("LESS_THAN", off, .20), attr("point", "OBJECT")), "#ffbe00", c)
     L.new(mix(attr("glow", "OBJECT"), "#4a2408", c), e.inputs[0])
     return m
+
+
+def grip(h, k, amount):
+    """Fingers for the following poses: -1 spread flat, 0 half curled as built, 1 closed."""
+    for i, (close, spread) in enumerate(((.75, .10), (.70, .50), (.45, .55))):
+        h.bend[f"grip{i}.{k}"] = Quaternion(h.grip[k], close * amount if amount > 0 else spread * amount)
 
 
 def crisp(h, sun):

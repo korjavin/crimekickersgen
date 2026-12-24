@@ -88,6 +88,26 @@ class Move:
                 best = min(best, math.sqrt(max(0, full ** 2 - flat ** 2)) - (hip.z - foot.z))
         return best
 
+    @lru_cache(maxsize=None)
+    def cycle(self, start=0.0):
+        """(from, to) seconds of the two moments after `start` that look most alike: one full cycle of a walk or a run."""
+        n, keys = len(self.data), [i for i, (_, c) in enumerate(self.ch) if c.endswith("rotation")]
+        legs = [i for i in keys if any(w in self.ch[i][0] for w in ("Leg", "Foot", "Arm"))]
+        lo, best = round(start * self.fps), None
+        for a in range(lo, n - round(.55 * self.fps), 2):
+            for b in range(a + round(.55 * self.fps), min(n, a + round(1.4 * self.fps)), 2):
+                d = np.abs((self.data[a, legs] - self.data[b, legs] + 180) % 360 - 180).mean()
+                best = min(best or (d, a, b), (d, a, b))
+        return best[1] / self.fps, best[2] / self.fps
+
+    def on(self, hero, seconds, start=0.0, level=0.0):
+        """Like at(), but goes on for ever by repeating one cycle."""
+        a, b = self.cycle(start)
+        turns, t = divmod(max(seconds - a, 0), b - a)
+        aims, root = self.at(hero, min(seconds, a) if seconds < a else a + t, level)
+        gone = self.at(hero, b, level)[1] - self.at(hero, a, level)[1]
+        return aims, root + Vector((gone.x, gone.y, 0)) * turns
+
     def at(self, hero, seconds, level=0.0, fit=True):
         """level: radians to lift the chin, for people recorded looking at the floor."""
         i = min(max(round(seconds * self.fps), 0), len(self.data) - 1)

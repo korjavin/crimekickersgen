@@ -1,6 +1,7 @@
 """Motions shared by every two-legged hero."""
 import math
 
+import hands
 from kit import reach, smoothstep as ease  # noqa: F401  (ease is used by scenes)
 from mathutils import Quaternion, Vector
 
@@ -14,7 +15,21 @@ def idle(hero, frame, t, lean=0.0):
         a["fore." + k] = (s * .05, -.16, -1)
         a["hand." + k] = (s * .02, -.12, -1)
         a["thigh." + k], a["shin." + k], a["foot." + k] = (s * .02, -.02, -1), (s * .01, .06, -1), (s * .1, -1, -.12)
+        if hasattr(hero, "grids"):
+            a = wrist(hero, a, k, a["hand." + k], (-s, .45, 0))
     return a
+
+
+def wrist(hero, aims, side, way, palm):
+    """Point a jointed hand `way` with its palm to `palm`; the forearm takes over most of the twist, as a real one does."""
+    hand = hands.turned(hero, side, way, palm)
+    J, b = hero.joints["fore." + side], aims["fore." + side]
+    q = b if isinstance(b, Quaternion) else (Vector(J[1]) - Vector(J[0])).rotation_difference(Vector(b))
+    axis = (q @ (Vector(J[1]) - Vector(J[0]))).normalized()
+    rel = hand @ q.inverted()
+    twist = 2 * math.atan2(Vector((rel.x, rel.y, rel.z)).dot(axis), rel.w)
+    twist = (twist + math.pi) % (2 * math.pi) - math.pi
+    return {**aims, "fore." + side: Quaternion(axis, twist * .6) @ q, "hand." + side: hand}
 
 
 def walk(hero, frame, phase, stride=.62, lift=.11, swing=.42, bounce=.022):
@@ -92,12 +107,26 @@ def blink(face, frame):
         face.set(frame + d, blink=v)
 
 
-def touch(hero, frame, aims, root, side, point, amount=1.0, point_way=(0, -1, .1), pole=(0, .5, -1)):
-    """Stretch one arm so that the fingertips come to `point` (hero's own space). amount 0..1 blends it in. Returns new aims."""
+def touch(hero, frame, aims, root, side, point, amount=1.0, point_way=(0, -1, .1), pole=(0, .5, -1), palm=None):
+    """Stretch one arm so that the fingertips come to `point` (hero's own space). amount 0..1 blends it in. Returns new aims.
+
+    palm: where the palm faces, for heroes with jointed hands; their wrists never bend past WRIST."""
     M = hero.pose(frame, aims, root)
     J = hero.joints
     size = lambda b: (Vector(J[b + side][1]) - Vector(J[b + side][0])).length
     way = Vector(point_way).normalized()
-    wrist = Vector(point) - way * size("hand.")
-    up, low = reach(M["arm." + side].to_translation(), wrist, size("arm."), size("fore."), pole)
-    return mix(hero, (aims, root), ({**aims, "arm." + side: up, "fore." + side: low, "hand." + side: way}, root), amount)[0]
+    jointed = hasattr(hero, "grids")
+    for _ in range(8):
+        wrist_at = Vector(point) - way * size("hand.")
+        up, low = reach(M["arm." + side].to_translation(), wrist_at, size("arm."), size("fore."), pole)
+        over = low.angle(way) - WRIST
+        if not jointed or over < .01:
+            break
+        way = Quaternion(way.cross(low).normalized(), over) @ way
+    new = {**aims, "arm." + side: up, "fore." + side: low, "hand." + side: way}
+    if jointed and palm:
+        new = wrist(hero, new, side, way, palm)
+    return mix(hero, (aims, root), (new, root), amount)[0]
+
+
+WRIST = math.radians(50)

@@ -1,6 +1,7 @@
 """Tiebi, look c: measurements read off tiebi/views/*.png (600 px = 1 m)."""
 import math
 
+import hands
 import kit
 from kit import hexc
 from mathutils import Matrix, Vector
@@ -33,6 +34,9 @@ def build():
         J["thigh." + k] = (P(54, 195, 580), P(76, 197, 815), "hips")
         J["shin." + k] = (P(76, 197, 815), P(98, 216, 1072), "thigh." + k)
         J["foot." + k] = (P(98, 216, 1072), P(108, 100, 1115), "shin." + k)
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), .98) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = kit.Hero("tiebi", J)
     ink = []
     TRUNK = {"hips": .13, "spine": .13, "chest": .12}
@@ -194,24 +198,14 @@ def build():
             vert.co.z = max(vert.co.z, 0)
         add(shoe, ["foot." + k])
 
-    # Bare forearms and hands. Every finger is its own piece, so that ink runs between them.
+    # Bare forearms melted into the palms; jointed fingers (hands.py).
     for s, k in ((1, "L"), (-1, "R")):
         skin = kit.toon("skin.arm", SKIN, hexc("#a85a2a"))
-        arm = [kit.tube(path([(146, 208, 348, 25, 27), (170, 208, 382, 26, 27), (184, 209, 402, 25, 27), (204, 207, 430, 24, 24), (232, 205, 474, 17, 17), (250, 204, 502, 14, 12.5), (259, 204, 520, 17, 11.5), (270, 204, 541, 20.5, 10.5), (276, 205, 553, 20.5, 9.5)], s), n=44),
-               kit.tube(path([(252, 206, 512, 9, 9), (249, 207, 527, 9, 9), (253, 207, 541, 7, 7)], s))]
+        arm = [kit.tube(path([(146, 208, 348, 25, 27), (170, 208, 382, 26, 27), (184, 209, 402, 25, 27), (204, 207, 430, 24, 24), (232, 205, 474, 17, 17), (250, 204, 502, 14, 12.5)], s), n=44), *hands.palm(GRID[k])]
         add(kit.blob("arm." + k, arm, skin, voxel=.003, soften=3), ["arm." + k, "fore." + k, "hand." + k], .016, .0035)
-        for i, (dx, l, fan) in enumerate(((-15.5, 41, -.10), (-5.2, 47, -.02), (5.2, 44, .05), (14.8, 35, .14))):
-            x, y, d = 275 + dx * .92 - 4, 551 - dx * .39 - 9, 204.5
-            pts, way = [(x, d, y, 5.6, 5.8), (x + 4, d, y + 9, 5.6, 5.8)], .40 + fan
-            x, y = x + 4, y + 9
-            for part, bend in ((.45, .20 + i * .07), (.32, .55 + i * .10), (.23, .85 + i * .12)):
-                along = l * part * math.cos(bend)
-                x, y, d = x + along * math.sin(way), y + along * math.cos(way), d + l * part * math.sin(bend)
-                pts.append((x, d, y, 5.6 - part * 1.2, 5.6 - part * 1.2))
-            add(kit.mesh(f"finger{i}." + k, kit.tube(path(pts, s), m=16), skin), ["hand." + k], width=.0028)
-        add(kit.mesh("thumb." + k, kit.tube(path([(250, 206, 514, 8, 8), (244, 207, 530, 7.4, 7.4), (242, 210, 546, 6.4, 6.4), (245, 214, 561, 5.4, 5.4)], s), m=16), skin), ["hand." + k], width=.0028)
+        hands.build(h, add, k, GRID[k], skin)
 
-    # Face. Shapes: blink, a / e / o for speech, up / down for brows, left / right for the gaze.
+    # Face. Shapes: blink, a / e / o for speech, up / down for brows, left / right for the gaze; moods scared, tender.
     face = kit.Face(head)
     LID = 107
     for s, k in ((1, "L"), (-1, "R")):
@@ -219,21 +213,21 @@ def build():
         shut = kit.stroke([(cx - S(11), Z(111)), (cx, Z(113)), (cx + S(11), Z(111))], S(2.6))
         def squash(o): return [(x, Z(112) + (z - Z(112)) * .02) for x, z in o]
         def eye(rx, rz, dz=0): return [(x, min(z, cz + S(5.6) + dz)) for x, z in kit.oval(cx, cz, S(rx), S(rz))]
-        face.part("lash." + k, kit.INK, 1, rest=eye(11.7, 8.6, S(1.8)), blink=[(cx + (x - cx), Z(112) + (z - cz) * .28) for x, z in eye(11.7, 8.6, S(1.8))])
-        face.part("white." + k, hexc("#f7f2ea"), 2, rest=eye(11, 7.4), blink=squash(eye(11, 7.4)))
+        face.part("lash." + k, kit.INK, 1, rest=eye(11.7, 8.6, S(1.8)), blink=[(cx + (x - cx), Z(112) + (z - cz) * .28) for x, z in eye(11.7, 8.6, S(1.8))], scared=eye(12.4, 11.4, S(6)), tender=eye(11.7, 8.6, -S(.6)))
+        face.part("white." + k, hexc("#f7f2ea"), 2, rest=eye(11, 7.4), blink=squash(eye(11, 7.4)), scared=eye(11.7, 10.2, S(5)), tender=eye(11, 7.4, -S(2.2)))
         lid = [(x, z) for x, z in eye(11, 7.4)]                  # the upper lid shades the eyeball
         lid = [(x, max(z, cz + S(2.6) - (x - cx) ** 2 / S(40))) for x, z in lid]
-        face.part("shade." + k, hexc("#c9b9ae"), 2.5, rest=lid, blink=squash(lid))
+        face.part("shade." + k, hexc("#c9b9ae"), 2.5, rest=lid, blink=squash(lid), scared=[(x, z + S(4)) if z > cz else (x, z) for x, z in lid], tender=[(x, z - S(2)) for x, z in lid])
         iris = kit.oval(cx + s * S(1), Z(108), S(6.6), S(6.8))
         look = lambda d: [(x + S(d), z) for x, z in iris]
-        face.part("iris." + k, hexc("#1c1210"), 3, rest=iris, blink=squash(iris), left=look(4), right=look(-4))
+        face.part("iris." + k, hexc("#1c1210"), 3, rest=iris, blink=squash(iris), left=look(4), right=look(-4), scared=[(cx + (x - cx) * .8, Z(107) + (z - Z(108)) * .8) for x, z in iris], tender=[(x, min(z, cz + S(3.2))) for x, z in iris])
         glint = kit.oval(cx + s * S(1) + S(2), Z(105.5), S(1.8), S(1.8))
         face.part("glint." + k, (1, 1, 1), 4, rest=glint, blink=squash(glint), left=[(x + S(4), z) for x, z in glint], right=[(x - S(4), z) for x, z in glint])
         def brow(a, b, c):                               # heights of the inner end, the peak and the tip
             top = kit.smooth([(8, a - 4), (20, (a + b) / 2 - 4.4), (31, b - 4), (39, (b + c) / 2 - 1.5), (44.5, c + 2)], 14)
             low = kit.smooth([(44, c + 3), (36, (b + c) / 2 + 3), (28, b + 3.6), (18, (a + b) / 2 + 4.2), (8, a + 4.5)], 14)
             return [(s * S(x), Z(z)) for x, z in [*top, *low]]
-        face.part("brow." + k, HAIR, 2, rest=brow(92, 90, 94), up=brow(86, 83, 90), down=brow(97, 93, 94))
+        face.part("brow." + k, HAIR, 2, rest=brow(92, 90, 94), up=brow(86, 83, 90), down=brow(97, 93, 94), scared=brow(80, 82, 93), tender=brow(86, 88, 95))
     def lips(w, top, bottom): return [(S(w) * math.cos(a), Z(155) + (S(top) if math.sin(a) > 0 else S(bottom)) * math.sin(a)) for a in [i * 2 * math.pi / 28 for i in range(28)]]
     line = kit.stroke([(-S(18.5), Z(156)), (0, Z(154.3)), (S(18.5), Z(156))], S(1.9))
     # Speech shapes start on the same points as the closed line, so they open instead of folding.
@@ -243,7 +237,7 @@ def build():
         up = [(S(w) * x, Z(155) + S(top) * math.sqrt(max(0, 1 - x * x))) for x in xs]
         lo = [(S(w) * x, Z(155) - S(bottom) * math.sqrt(max(0, 1 - x * x))) for x in xs[::-1]]
         return up + lo
-    face.part("mouth", hexc("#3b1210"), 3, rest=line, a=opened(14, 4, 15), e=opened(18, 3, 7.5), o=opened(8, 5, 10))
+    face.part("mouth", hexc("#3b1210"), 3, rest=line, a=opened(14, 4, 15), e=opened(18, 3, 7.5), o=opened(8, 5, 10), scared=[(x * .8, z - S(3) * abs(x / S(18.5)) ** 2 + (S(2.6) if z > Z(155.2) - S(1) * abs(x / S(18.5)) and abs(x) < S(17) else -S(2.6))) for x, z in line], tender=kit.stroke([(-S(18), Z(152)), (0, Z(156.5)), (S(18), Z(151.5))], S(2.1)))
     face.part("chin", hexc("#c97b33"), 1, rest=kit.stroke([(-S(6), Z(163.5)), (0, Z(164.5)), (S(6), Z(163.5))], S(2)))
     face.part("nostril", hexc("#a85a2a"), 1, rest=kit.stroke([(-S(10), Z(134)), (-S(5.5), Z(138)), (0, Z(139)), (S(5.5), Z(138)), (S(10), Z(134))], S(3)))
     for s, k in ((1, "L"), (-1, "R")):
