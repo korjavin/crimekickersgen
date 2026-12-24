@@ -17,7 +17,10 @@ GAP, TAIL = .35, .6                      # seconds of silence between two lines 
 
 
 def run(*cmd):
-    return subprocess.run([str(c) for c in cmd], check=True, capture_output=True, text=True).stdout
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"{' '.join(map(str, cmd))[:200]}\n{r.stdout[-300:]}{r.stderr[-600:]}")
+    return r.stdout
 
 
 def draw(shot):
@@ -37,9 +40,9 @@ def draw(shot):
     note.write_text(prompt)
     try:
         run(sys.executable, FILM / "picture.py", pic, "16:9", note, *[FILM / WHO[r][0] if r in WHO else PICS / (r + ".png") for r in refs])
-    except subprocess.CalledProcessError as e:
+    except RuntimeError as e:
         note.unlink()
-        return f"{name}: {e.stderr[-300:]}"
+        return f"{name}: {str(e)[-300:]}"
 
 
 def seconds(f):
@@ -88,8 +91,9 @@ if len(want) == len(SHOTS):
         t += heard[i][0]
     after = lambda i: start[i] + heard[i][0]
     tune = lambda m: (FILM / f"sound/board/music/{m[0]}.mp3", after(m[2]) - start[m[1]])
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(2) as pool:                         # the plan allows two pieces of music at once
         list(pool.map(lambda m: run(sys.executable, FILM / "music.py", tune(m)[0], max(10, tune(m)[1] / 24 + 1), m[3] + END), MUSIC))
+    with ThreadPoolExecutor(3) as pool:
         clips = list(pool.map(clip, range(len(IDS)), IDS, [heard[i][0] for i in IDS]))
     lines = [(v, f, start[i] + at, None) for i in IDS for v, f, at in heard[i][1]]
     plan = {"name": "Storyboard", "size": [1280, 720], "picture": [[c, start[i], heard[i][0]] for c, i in zip(clips, IDS)], "sound": {
