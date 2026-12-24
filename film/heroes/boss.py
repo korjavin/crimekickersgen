@@ -6,10 +6,11 @@ At rest he smiles. h.sticker is an empty on his chest for a sign about 14 cm wid
 import math
 
 import bpy
+import hands
 import kit
 import numpy as np
 from heroes.primm import soften, table
-from heroes.windman import _palm, clean_shadow, join, tree_of
+from heroes.windman import clean_shadow, join, tree_of
 from kit import hexc
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.kdtree import KDTree
@@ -104,6 +105,9 @@ def build():
         J["thigh." + k] = (Q(45, 996, 560), Q(55, 1003, 830), "hips")
         J["shin." + k] = (Q(55, 1003, 830), Q(66, 1020, 1078), "thigh." + k)
         J["foot." + k] = (Q(66, 1020, 1078), Q(98, 905, 1118), "shin." + k)
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 1.18, 0.9) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = kit.Hero("boss", J)
     ink = []
 
@@ -117,7 +121,7 @@ def build():
     h.face = _face(h, head)
     _jacket(h, add)
     _legs(h, add)
-    _hands(h, add)
+    _hands(h, add, GRID)
     draw = Face(bpy.data.objects["trousers"])              # folds behind the knee, seen from the side
     for s, k in ((1, "L"), (-1, "R")):
         for i, (pts, w) in enumerate((([(1003, 694), (1012, 735), (1027, 785)], 9), ([(1008, 797), (1022, 812), (1036, 838)], 9), ([(990, 1014), (997, 1023), (1005, 1030)], 6))):
@@ -707,27 +711,13 @@ def _legs(h, add):
             h.skin(draw.part(f"lace{i}.{k}", hexc("#0f0f11"), 1, rest=kit.stroke(front(pts), X(1.6), blunt=2)), ["foot." + k])
 
 
-def _hands(h, add):
+def _hands(h, add, GRID):
     for s, k in ((1, "L"), (-1, "R")):
-        o, w, m, d = _palm(h, k)
-        def at(a, b, c, r, q): return (*(o + w * X(a) + m * X(b) + d * X(c)), X(r), X(q))
         skin = kit.toon("skin.hand", SKIN, SKIN_D)
-        palm = [kit.tube([at(-16, 0, 0, 17, 13), at(4, 0, 0, 18, 13), at(24, 0, 0, 23.5, 13), at(46, -1, 0, 26, 11), at(62, -1, 0, 24.5, 8)], n=40, wide=m),
-                kit.tube([at(4, 11, 2, 11, 11), at(20, 21, 3, 12, 11), at(36, 27, 5, 9.6, 9.6)])]
-        hand = kit.blob("hand." + k, palm, skin, voxel=.003, soften=3)
+        hand = kit.blob("hand." + k, hands.palm(GRID[k]), skin, voxel=.003, soften=3)
         kit.calm_light(hand, 12)
         add(hand, ["hand." + k], width=.004)
-        fingers = []
-        for i, (b, l, fan) in enumerate(((19.5, 62, .05), (6.6, 72, .01), (-6.4, 66, -.03), (-18.6, 50, -.09))):
-            a, c, pts = 60 - abs(b) * .25, 1.0, [at(38, b, -1, 6.6, 7)]
-            pts.append(at(a, b, c, 7, 7))
-            for part, bend in ((.45, .12 + i * .05), (.32, .36 + i * .07), (.23, .55 + i * .08)):
-                step = l * part * math.cos(bend)
-                a, b, c = a + step * math.cos(fan), b + step * math.sin(fan), c + l * part * math.sin(bend)
-                pts.append(at(a, b, c, 7 - part * 1.4, 7 - part * 1.4))
-            fingers.append(kit.tube(pts, m=16, wide=m))
-        fingers.append(kit.tube([at(20, 21, 3, 10, 10), at(38, 31, 6, 9.4, 9.4), at(56, 37, 10, 8.4, 8.4), at(77, 37, 15, 7.2, 7.2)], m=16))
-        add(kit.mesh("fingers." + k, join(fingers), skin), ["hand." + k], width=.0028)
+        hands.build(h, add, k, GRID[k], skin)
 
 
 # ---------- movement ----------

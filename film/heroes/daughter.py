@@ -6,6 +6,7 @@ Moods: face.set(frame, happy=1 / worried=1 / amazed=1 / laughing=1). sign() is t
 import math
 
 import bpy
+import hands
 import kit
 import motion
 from heroes.windman import clean_shadow, join, tree_of
@@ -163,6 +164,9 @@ def build():
         a = 2 * math.pi * i / FLAPS
         ring = lambda z: (*skirt_ring(a, z), Z(z))
         J[f"skirt.{i}"] = (ring(642), ring(768), "hips")
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 0.74, 1.06) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = Girl("daughter", J)
     h.flow, h.floor = {}, 0.0                               # floor: height of the ground under the rig; None = feet go where the pose says
     ink = []
@@ -177,7 +181,7 @@ def build():
     _sweater(h, add)
     _skirt(h, add)
     _legs(add)
-    _hands(add)
+    _hands(h, add, GRID)
     h.face = _face(head)
     for o in h.face.parts.values():
         h.skin(o, ["head"])
@@ -607,23 +611,12 @@ def _legs(add):
         add(kit.mesh("laces." + k, join(laces), white), ["foot." + k], width=.0022)
 
 
-def _hands(add):
-    """Tiebi's hands at a child's size; every finger is its own piece, so that ink runs between them."""
+def _hands(h, add, GRID):
     for s, k in ((1, "L"), (-1, "R")):
         skin = kit.toon("skin.arm", SKIN, SKIN_D)
-        arm = [kit.tube(path([(168, 1012, 515, 18, 20), (184, 1010, 541, 17, 18), (200, 1008, 566, 15.5, 14.5), (207, 1008, 581, 17.5, 12.5), (218, 1008, 602, 20.5, 11.5), (224, 1009, 614, 20.5, 10.5)], s), n=40),
-               kit.tube(path([(200, 1010, 573, 9, 9), (197, 1011, 588, 9.4, 9.4), (201, 1011, 602, 7, 7)], s))]
+        arm = [kit.tube(path([(168, 1012, 515, 18, 20), (184, 1010, 541, 17, 18), (200, 1008, 566, 15.5, 14.5)], s), n=40), *hands.palm(GRID[k])]
         add(kit.blob("arm." + k, arm, skin, voxel=.0024, soften=3), ["fore." + k, "hand." + k], .012, .003)
-        for i, (dx, l, fan) in enumerate(((-15.5, 38, -.10), (-5.2, 43, -.02), (5.2, 40, .05), (14.8, 31, .14))):
-            x, z, d = 219 + dx * .92, 603 - dx * .39, 1008.5
-            pts, way = [(x, d, z, 6, 6.2), (x + 4, d, z + 9, 6, 6.2)], .40 + fan
-            x, z = x + 4, z + 9
-            for part, bend in ((.45, .14 + i * .05), (.32, .38 + i * .08), (.23, .6 + i * .1)):
-                along = l * part * math.cos(bend)
-                x, z, d = x + along * math.sin(way), z + along * math.cos(way), d + l * part * math.sin(bend)
-                pts.append((x, d, z, 6 - part * 1.1, 6 - part * 1.1))
-            add(kit.mesh(f"finger{i}." + k, kit.tube(path(pts, s), m=16), skin), ["hand." + k], width=.0024)
-        add(kit.mesh("thumb." + k, kit.tube(path([(198, 1010, 575, 8.6, 8.6), (192, 1009, 592, 8, 8), (190, 1008, 608, 7.2, 7.2), (193, 1008, 622, 6.2, 6.2)], s), m=16), skin), ["hand." + k], width=.0024)
+        hands.build(h, add, k, GRID[k], skin, .0022)
 
 
 def sign(hero, frame, aims, root, amount=1.0, slide=0.0, side="R"):

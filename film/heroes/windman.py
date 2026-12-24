@@ -4,6 +4,7 @@ build() gives him with open hands; hold(hero) puts the spinning fan into his rig
 import math
 
 import bpy
+import hands
 import kit
 from kit import hexc
 from mathutils import Matrix, Quaternion, Vector
@@ -94,6 +95,9 @@ def build():
         J["thigh." + k] = (P(74, 992, 640), P(98, 992, 850), "hips")
         J["shin." + k] = (P(98, 992, 850), P(112, 980, 1060), "thigh." + k)
         J["foot." + k] = (P(112, 980, 1060), P(134, 1095, 1105), "shin." + k)
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 1.06, 1.16) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = Stout("windman", J)
     ink = []
     TRUNK = {"hips": .19, "spine": .20, "chest": .19, "arm.L": .05, "arm.R": .05}
@@ -123,7 +127,7 @@ def build():
 
     _shirt(h, add, TRUNK)
     _legs(h, add)
-    _arms(h, add)
+    _arms(h, add, GRID)
     for o, w in ink:
         kit.ink_outline(o, w)
         if o.name.split(".")[0] in ("shirt", "shorts", "sleeve", "leg", "arm", "boot", "head", "collar"):
@@ -493,28 +497,17 @@ def _palm(h, k):
 GRIP = (47, 17)                                            # where the handle runs through the fist: along, into the palm
 
 
-def _arms(h, add):
+def _arms(h, add, GRID):
     h.open, h.fist = [], []
     for s, k in ((1, "L"), (-1, "R")):
         o, w, m, d = _palm(h, k)
         def at(a, b, c, r, q): return (*(o + w * S(a) + m * S(b) + d * S(c)), S(r), S(q))
         skin = kit.toon("skin.arm", SKIN, SKIN_D)
-        arm = [kit.tube(path([(160, 966, 330, 38, 42), (188, 967, 380, 41, 46), (212, 968, 422, 40, 44), (232, 970, 450, 39, 42), (258, 975, 488, 32, 35), (280, 980, 519, 25, 26)], s) + [at(6, 0, 0, 24, 21), at(22, 0, 0, 28, 15), at(42, 0, 0, 30, 11), at(56, 0, 0, 27, 8.6)], n=50, wide=m)]
-        arm.append(kit.tube([at(6, 12, 2, 12, 12), at(20, 24, 3, 12, 11), at(32, 27, 4, 9, 9)]))
+        arm = [kit.tube(path([(160, 966, 330, 38, 42), (188, 967, 380, 41, 46), (212, 968, 422, 40, 44), (232, 970, 450, 39, 42), (258, 975, 488, 32, 35), (280, 980, 519, 25, 26)], s), n=50, wide=m), *hands.palm(GRID[k])]
         o_ = kit.blob("arm." + k, arm, skin, voxel=.0035, soften=3)
         kit.calm_light(o_, 12)
         add(o_, ["arm." + k, "fore." + k, "hand." + k], .02, .004)
-        fingers = []
-        for i, (b, l, fan) in enumerate(((21, 56, .05), (7, 63, .01), (-7, 59, -.03), (-20, 47, -.08))):
-            a, c, pts = 60 - abs(b) * .22, 1.0, [at(38, b, -1.5, 7.8, 8)]
-            pts.append(at(a, b, c, 7.6, 7.8))
-            for part, bend in ((.45, .15 + i * .06), (.32, .42 + i * .08), (.23, .65 + i * .10)):
-                along = l * part * math.cos(bend)
-                a, b, c = a + along * math.cos(fan), b + along * math.sin(fan), c + l * part * math.sin(bend)
-                pts.append(at(a, b, c, 7.6 - part * 2, 7.6 - part * 2))
-            fingers.append(kit.tube(pts, m=16, wide=m))
-        fingers.append(kit.tube([at(16, 23, 3, 10.5, 10.5), at(32, 35, 5, 9.6, 9.6), at(48, 43, 9, 8.6, 8.6), at(63, 45, 14, 7, 7)], m=16))
-        h.open.append((k, add(kit.mesh("fingers." + k, join(fingers), skin), ["hand." + k], width=.0028)))
+        h.open += [(k, o) for o in hands.build(h, add, k, GRID[k], skin)]
         grip = []
         for b in (22, 7.5, -7, -21):                       # four fingers round the handle
             pts = [at(46, b, -2, 7.8, 7.8)]

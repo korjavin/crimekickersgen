@@ -6,6 +6,7 @@ Moods: rest is calm, face.set(one=1) lifts her left eyebrow. Ladle: hold(h) puts
 import math
 
 import bpy
+import hands
 import kit
 import numpy as np
 from heroes.primm import ribbon, soften
@@ -254,6 +255,9 @@ def build():
         for j, (a, r) in enumerate(zip(ANGLES, _reach(RINGS[i]))):
             at = P(r * math.cos(a), (f + b) / 2 + r * math.sin(a), p)
             J[f"skirt.{i}.{j}"] = (at, at + Vector((0, 0, .03)), "hips")
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 1.06, 1.06) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = Cook("lunchlady", J)
     h.ink = []
     m = {n: kit.toon(n, a, b) for n, a, b in (("skin", SKIN, SKIN_D), ("green", GREEN, GREEN_D), ("white", WHITE, WHITE_D), ("glove", WHITE, WHITE_D))}
@@ -266,7 +270,7 @@ def build():
         return o
     _head(h, add)
     _dress(h, add, m)
-    _limbs(h, add, m)
+    _limbs(h, add, m, GRID)
     for o, w in h.ink:
         o.visible_shadow = o.name.startswith(("head", "dress", "net", "leg"))      # small pieces would only cast ragged specks
         kit.ink_outline(o, w)
@@ -556,7 +560,7 @@ U = .00166                                                   # one px of the han
 GRIP = (47, 17)                                              # where a handle runs through the fist: along, into the palm
 
 
-def _limbs(h, add, m):
+def _limbs(h, add, m, GRID):
     h.open, h.fist = [], []
     for s, k in ((1, "L"), (-1, "R")):
         leg = kit.tube(path([(76, 1008, 720, 62, 66), (88, 1012, 830, 56, 60), (96, 1022, 915, 53, 58), (100, 1026, 960, 46, 51), (101, 1024, 1005, 33, 40), (101, 1023, 1045, 30, 37), (101, 1023, 1070, 29, 34)], s))
@@ -583,25 +587,13 @@ def _limbs(h, add, m):
         # Gloves. Hand space: along the hand, toward the thumb, into the palm.
         o, w, up, d = _palm(h, k)
         def at(a, b, c, r, q): return (*(o + w * a * U + up * b * U + d * c * U), r * U, q * U)
-        palm = [kit.tube([at(2, 0, 0, 20, 18), at(8, 0, 0, 22, 17), at(24, 0, 0, 26, 14), at(42, 0, 0, 26, 12), at(52, 0, 0, 24, 11)], wide=up),
-                kit.tube([at(6, 10, 2, 12, 12), at(20, 22, 3, 12, 11), at(32, 25, 4, 9, 9)])]
-        glove = kit.blob("glove." + k, palm, m["glove"], voxel=.0032, soften=3)
+        glove = kit.blob("glove." + k, hands.palm(GRID[k]), m["glove"], voxel=.0032, soften=3)
         kit.calm_light(glove, 12)
         add(glove, ["hand." + k, "fore." + k], .012, .0035)
         for i, (a, r) in enumerate(((-14, 26), (-3, 23))):
             roll = [(q * U, (r - e) * U, (r - e) * U) for q, e in ((a - 7, 5), (a - 6, 1), (a - 4, 0), (a + 4, 1), (a + 6, 3), (a + 7, 8))]
             add(kit.mesh(f"wrist{i}." + k, hoops(o, w, up, roll), m["glove"]), ["fore." + k, "hand." + k], .012, .0028)
-        fingers = []
-        for i, (b, l, fan) in enumerate(((19.5, 56, .05), (6.5, 63, .01), (-6.5, 59, -.03), (-18.5, 47, -.08))):
-            a, c, pts = 60 - abs(b) * .22, 1.0, [at(38, b, -1.5, 7.6, 7.8)]
-            pts.append(at(a, b, c, 7.5, 7.6))
-            for part, bend in ((.45, .15 + i * .06), (.32, .42 + i * .08), (.23, .65 + i * .10)):
-                along = l * part * math.cos(bend)
-                a, b, c = a + along * math.cos(fan), b + along * math.sin(fan), c + l * part * math.sin(bend)
-                pts.append(at(a, b, c, 7.5 - part * 2, 7.5 - part * 2))
-            fingers.append(kit.tube(pts, m=16, wide=up))
-        fingers.append(kit.tube([at(16, 21, 3, 10.5, 10.5), at(32, 32, 5, 9.6, 9.6), at(48, 39, 9, 8.6, 8.6), at(63, 41, 14, 7.4, 7.4)], m=16))
-        h.open.append((k, add(kit.mesh("fingers." + k, join(fingers), m["glove"]), ["hand." + k], width=.0028)))
+        h.open += [(k, o) for o in hands.build(h, add, k, GRID[k], m["glove"])]
         grip = []
         for b in (20, 6.5, -7, -20):                         # four fingers round the handle
             pts = [at(46, b, -2, 7.6, 7.6)]

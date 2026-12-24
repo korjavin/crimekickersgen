@@ -19,17 +19,18 @@ SHAPES = {
     "hold": ((30, 30, 18, 5), (34, 32, 20, 1), (36, 34, 20, -4), (38, 34, 20, -9), (22, 10, 14, 6))}
 
 
-def frame(J, k, thumb, size=1.0):
-    """Wrist, and the directions along the hand, to the thumb and out of the palm. `thumb`: roughly to the thumb, `palm` follows."""
+def frame(J, k, thumb, size=1.0, plump=1.0):
+    """Wrist, and the directions along the hand, to the thumb and out of the palm. `thumb`: roughly to the thumb, `palm` follows.
+    plump: how much thicker and wider than Marcel's."""
     o, tip = (Vector(p) for p in J["hand." + k][:2])
     w = (tip - o).normalized()
     m = (Vector(thumb) - w * w.dot(Vector(thumb))).normalized()
-    return o, w, m, w.cross(m) * (1 if k == "R" else -1), size
+    return o, w, m, w.cross(m) * (1 if k == "L" else -1), size, plump
 
 
 def bones(J, k, grid):
-    o, w, m, d, z = grid
-    at = lambda a, b, c: o + (w * a + m * b + d * c) * z
+    o, w, m, d, z, e = grid
+    at = lambda a, b, c: o + (w * a + (m * b + d * c) * e) * z
     for n, (a, b, ls, r) in zip(NAMES, FINGERS):
         up = "hand." + k
         for i, l in enumerate(ls):
@@ -43,15 +44,17 @@ def bones(J, k, grid):
 
 def palm(grid):
     """Parts to melt into the forearm with kit.blob."""
-    o, w, m, d, z = grid
-    at = lambda a, b, c, r, q: (*(o + (w * a + m * b + d * c) * z), r * z, q * z)
+    o, w, m, d, z, e = grid
+    at = lambda a, b, c, r, q: (*(o + (w * a + (m * b + d * c) * e) * z), r * z * e, q * z * e)
     return [kit.tube([at(-.030, 0, 0, .0225, .0185), at(0, 0, 0, .0235, .0165), at(.022, .001, 0, .031, .0165), at(.055, .001, 0, .0395, .0160), at(.084, .001, 0, .0405, .0140), at(.094, .001, 0, .0370, .0115)], n=44, wide=m),
             kit.tube([at(.006, .012, .003, .014, .014), at(.032, .029, .009, .0155, .0145), at(.055, .044, .014, .0125, .0125)], wide=m)]
 
 
 def build(h, add, k, grid, skin, ink=.0026):
-    o, w, m, d, z = grid
-    at = lambda a, b, c, r: (*(o + (w * a + m * b + d * c) * z), r * z, r * z)
+    """Returns the five fingers."""
+    made = []
+    o, w, m, d, z, e = grid
+    at = lambda a, b, c, r: (*(o + (w * a + (m * b + d * c) * e) * z), r * z * e, r * z * e)
     h.grids = {**getattr(h, "grids", {}), k: grid}
     for n, (a, b, ls, r) in zip(NAMES, FINGERS):
         pts, x = [at(a - .022, b, 0, r * .92), at(a - .004, b, 0, r)], a
@@ -62,23 +65,25 @@ def build(h, add, k, grid, skin, ink=.0026):
         root = f.vertex_groups.new(name="hand." + k)            # the end inside the palm stays with the palm
         for v in f.data.vertices:
             stay = 1 - kit.smoothstep(((v.co - o).dot(w) / z - a + .007) / .010)
-            for e in v.groups:
-                e.weight *= 1 - stay
+            for u in v.groups:
+                u.weight *= 1 - stay
             root.add([v.index], stay, "REPLACE")
         g = f.vertex_groups.new(name="ink")                     # where a finger leaves the palm there is no line across it
         for v in f.data.vertices:
             g.add([v.index], kit.smoothstep(((v.co - o).dot(w) / z - a + .004) / .010), "REPLACE")
+        made.append(f)
     pts = [at(*THUMB[0], .0125), at(*THUMB[1], .0122), at(.073, .0565, .018, .0112), at(*THUMB[2], .0112), at(.099, .064, .0215, .0104), at(.107, .065, .022, .0088)]
     f = add(kit.mesh(f"thumb.{k}", kit.tube(pts, n=34, m=18, wide=m), skin), [f"thumb{i}.{k}" for i in range(3)], .004, ink)
     g = f.vertex_groups.new(name="ink")
     for v in f.data.vertices:
         g.add([v.index], kit.smoothstep(((v.co - o).dot(w) / z - .046) / .014), "REPLACE")
     shape(h, k)
+    return made + [f]
 
 
 def shape(h, k, **mix):
     """Bend the fingers for every following Hero.pose()."""
-    o, w, m, d, z = h.grids[k]
+    o, w, m, d, z, e = h.grids[k]
     mix["relax"] = 1 - sum(mix.values())
     for n, name in enumerate(NAMES):
         a, b, c, lean = (sum(SHAPES[s][n][i] * v for s, v in mix.items()) for i in range(4))
@@ -90,7 +95,7 @@ def shape(h, k, **mix):
 
 def turned(h, k, way, palm_way):
     """The turn of a hand that points `way` with its palm facing `palm_way`."""
-    o, w, m, d, z = h.grids[k]
+    o, w, m, d, z, e = h.grids[k]
     q = w.rotation_difference(Vector(way))
     a, b, ax = q @ d, Vector(palm_way), Vector(way).normalized()
     a, b = a - ax * a.dot(ax), b - ax * b.dot(ax)

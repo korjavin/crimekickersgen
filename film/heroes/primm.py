@@ -6,6 +6,7 @@ swords: hero.swords["L" / "R"]; hold() puts one in a hand. orbs() and orbit() ad
 import math
 
 import bpy
+import hands
 import kit
 import numpy as np
 from kit import hexc
@@ -133,6 +134,9 @@ def build():
                 J[f"coat.{c}{i}.{k}"] = tuple(tuple((s * q.x, q.y, q.z)) for q in pts[i:i + 2]) + (f"coat.{c}{i - 1}.{k}" if i else "hips",)
         # Swords cross on the back; each has its own bone, so that it can leave the scabbard.
         J["sword." + k] = (P(66, 930, 233), P(-110, 938, 550), "chest")
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 0.98, 1.06) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = kit.Hero("primm", J)
     ink = []
     TRUNK = {"hips": .13, "spine": .13, "chest": .12}
@@ -501,23 +505,13 @@ def build():
             for w, c, t in ((10, "silver", .009), (6.5, "black", .0105)):
                 add(kit.mesh("buckle", square(on, buckle, X(w), X(w * 1.05), t), m[c], False), ["foot." + k, "shin." + k], .03, .0015)
 
-    # ---------- gloves; every finger is its own piece ----------
+    # ---------- gloves ----------
     for s, k in ((1, "L"), (-1, "R")):
         glove = m["black"]
-        arm = [kit.tube(path([(178, 990, 434, 25, 26), (190, 990, 458, 24, 25.5), (208, 988, 492, 18, 20), (222, 988, 519, 14, 15), (231, 988, 537, 17, 12), (242, 988, 558, 20.5, 11), (248, 987, 570, 20.5, 10)], s), n=40),
-               kit.tube(path([(224, 988, 529, 9, 9), (221, 989, 544, 9, 9), (225, 989, 558, 7, 7)], s))]
+        arm = [kit.tube(path([(178, 990, 434, 25, 26), (190, 990, 458, 24, 25.5), (208, 988, 492, 18, 20), (222, 988, 519, 14, 15)], s), n=40), *hands.palm(GRID[k])]
         add(kit.blob("glove." + k, arm, glove, voxel=.003, soften=3), ["fore." + k, "hand." + k], .016, .0035)
         add(kit.mesh("wristband", kit.tube(path([(212, 988, 500, 15, 17), (213, 988, 501, 18.5, 20), (225, 988, 524, 17, 18), (226, 988, 525, 14, 15)], s)), glove), ["fore." + k], width=.003)
-        for i, (dx, l, fan) in enumerate(((-15.5, 41, -.10), (-5.2, 47, -.02), (5.2, 44, .05), (14.8, 35, .14))):
-            x, z, d = 243 + dx * .92, 559 - dx * .39, 988.0
-            pts, way = [(x, d, z, 6, 6.2), (x + 4, d, z + 9, 6, 6.2)], .40 + fan
-            x, z = x + 4, z + 9
-            for part, bend in ((.45, .20 + i * .07), (.32, .55 + i * .10), (.23, .85 + i * .12)):
-                along = l * part * math.cos(bend)
-                x, z, d = x + along * math.sin(way), z + along * math.cos(way), d - l * part * math.sin(bend)
-                pts.append((x, d, z, 6 - part * 1.2, 6 - part * 1.2))
-            add(kit.mesh(f"finger{i}." + k, kit.tube(path(pts, s), m=16), glove), ["hand." + k], width=.0028)
-        add(kit.mesh("thumb." + k, kit.tube(path([(222, 988, 531, 8.4, 8.4), (216, 987, 547, 7.8, 7.8), (214, 984, 563, 6.8, 6.8), (217, 980, 578, 5.8, 5.8)], s), m=16), glove), ["hand." + k], width=.0028)
+        hands.build(h, add, k, GRID[k], glove)
 
     # ---------- face. Shapes: blink, a / e / o for speech, up / down for brows, left / right for the gaze ----------
     face = kit.Face(head)

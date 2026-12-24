@@ -4,6 +4,7 @@ import random
 from pathlib import Path
 
 import bpy
+import hands
 import kit
 import numpy as np
 from kit import hexc
@@ -349,6 +350,9 @@ def build():
         J["thigh." + k] = (P(103, 980, 845), P(108, 988, 942), "hips")
         J["shin." + k] = (P(108, 988, 942), P(108, 972, 1040), "thigh." + k)
         J["foot." + k] = (P(108, 972, 1040), P(122, 1090, 1069), "shin." + k)
+    GRID = {k: hands.frame(J, k, (-s, 0, 0), 0.72, 1.95) for s, k in ((1, "L"), (-1, "R"))}
+    for k, grid in GRID.items():
+        hands.bones(J, k, grid)
     h = Wide("phoboman", J)
     h.soles = {k: [(s * X(110), Y(904), 0), (s * X(122), Y(1085), 0), (s * X(124), Y(1118), S(6))] for s, k in ((1, "L"), (-1, "R"))}
     face = h.face = Face(h)
@@ -526,22 +530,12 @@ def build():
         edge = [(X(s * 122) * (1 if d > 1000 else .97) + X(w), Y(d)) for d, w in line] + [(X(s * 122) * (1 if d > 1000 else .97) - X(w), Y(d)) for d, w in line[::-1]]
         add(kit.mesh("sole." + k, kit.rings([[(x, y, z) for x, y in edge] for z in (0, S(17))]), sole, False), ["foot." + k], width=.004)
 
-    # Arms and hands; separate fingers, so that ink runs between them.
+    # Arms and hands.
     for s, k in ((1, "L"), (-1, "R")):
         skin = kit.toon("skin.arm", SKIN, SKIN_DARK)
-        arm = [kit.tube(path([(212, 967, 606, 36, 50), (224, 966, 626, 46, 65), (244, 962, 660, 48, 64), (258, 959, 684, 44, 54), (270, 959, 708, 47, 58), (283, 961, 736, 42, 52), (294, 963, 760, 35, 41), (299, 964, 776, 38, 34), (306, 964, 797, 42, 27), (309, 964, 808, 41, 22)], s), n=48),
-               kit.tube(path([(282, 962, 768, 16, 16), (272, 961, 786, 16, 15), (276, 961, 802, 13, 12)], s))]
+        arm = [kit.tube(path([(212, 967, 606, 36, 50), (224, 966, 626, 46, 65), (244, 962, 660, 48, 64), (258, 959, 684, 44, 54), (270, 959, 708, 47, 58), (283, 961, 736, 42, 52), (294, 963, 760, 35, 41)], s), n=48), *hands.palm(GRID[k])]
         o = add(kit.blob("arm." + k, arm, skin, voxel=.004, soften=4), ["arm." + k, "fore." + k, "hand." + k], .018, .004)
-        for i, (dx, l, fan) in enumerate(((-30, 46, -.06), (-10, 53, .0), (10, 50, .06), (29, 41, .13))):
-            x, y, d = 308 + dx * .96, 803 - dx * .24, 964
-            pts, turn = [(x, d, y, 11, 11), (x + 3, d, y + 10, 11.4, 11.4)], .24 + fan
-            x, y = x + 3, y + 10
-            for part, bend in ((.45, .20 + i * .06), (.32, .50 + i * .08), (.23, .80 + i * .10)):
-                along = l * part * math.cos(bend)
-                x, y, d = x + along * math.sin(turn), y + along * math.cos(turn), d - l * part * math.sin(bend)
-                pts.append((x, d, y, 11 - part * 2, 11 - part * 2))
-            add(kit.mesh(f"finger{i}." + k, kit.tube(path(pts, s), m=16), skin), ["hand." + k], width=.003)
-        add(kit.mesh("thumb." + k, kit.tube(path([(276, 961, 776, 15, 15), (266, 960, 796, 14, 14), (264, 957, 815, 12.5, 12.5), (268, 952, 832, 11, 11)], s), m=16), skin), ["hand." + k], width=.003)
+        hands.build(h, add, k, GRID[k], skin, .003)
 
     def folds(o, bones, rows, color, thick={}):
         on = kit.Face(o)
