@@ -6,7 +6,7 @@ from pathlib import Path
 FILM = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(FILM))
 import bpy
-import hands, kit, mocap, motion
+import hands, kit, mocap, motion, things
 from heroes import daughter, tiebi
 from mathutils import Matrix, Quaternion, Vector
 from scene import ease, jumps, key, lerp, render, shot
@@ -18,6 +18,8 @@ s = kit.stage(bg="#dba876")
 s.render.resolution_x, s.render.resolution_y = (1280, 720) if half else (1920, 1080)
 place = home.build()
 dad, girl = tiebi.build(), daughter.build()
+wallet = things.give(dad, things.wallet(), "L", "card")
+wallet.matrix_basis = wallet.matrix_basis @ Matrix.Rotation(-math.pi / 2, 4, "Y") @ Matrix.Translation((.03, 0, .015))      # the photo upright
 cam, sun = kit.camera((-.6, -3.2, 1.05), (0, 0, 1), 37), kit.sun(home.SUN, 3)
 STAND = mocap.Move("19_08")
 C = dict(beret=1, hers=124, fridge=236, stop=392)
@@ -74,6 +76,9 @@ def dad_at(f, now):
         a["head"] = Zt(.55 * look + .45 * ease(t, 44, 58)) @ X(.05 + .16 * ease(t, 44, 58) + .16 * nod)
         heart = ease(t, 58, 78)
         hands.shape(dad, "R", open=.35 * heart)
+        show = ease(t, 40, 60)                                         # her photo in the open wallet
+        hands.shape(dad, "L", hold=1)
+        a = motion.touch(dad, f, a, r, "L", (.27, r.y - .33, 1.27), show, (.75, -.70, .10), (.8, .3, -1), palm=(-.70, -.75, .1))
         a = motion.touch(dad, f, a, r, "R", (.09, r.y - .150, 1.31), heart, (.9, .05, .30), (-1, -.1, -.5), palm=(.1, 1, 0))
     return a, r
 
@@ -135,6 +140,9 @@ for f in frames:
             "fridge": lambda: (lerp((-.55, -2.75, 1.15), (-.50, -2.35, 1.22), u), lerp((-.10, .30, 1.10), (-.16, .30, 1.18), u), 34)}[now]()
     shot(cam, f, *look)
 
+for o in wallet.children_recursive:
+    for f, off in ((1, True), (C["fridge"] + 30, True), (C["fridge"] + 31, False)):
+        key(o, f, hide_render=off)
 for who, n in ((girl, "crooked"), (dad, "merci"), (dad, "yours"), (girl, "there"), (dad, "promise")):
     name, f = SAY[n]
     motion.speak(who.face, json.load(open(FILM / "sound/board" / (name + ".json")))["letters"], f)
