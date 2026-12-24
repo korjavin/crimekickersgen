@@ -517,6 +517,7 @@ def stage(width=1920, height=1080, fps=24, bg="#b9b9b6", night=None):
     s.render.resolution_x, s.render.resolution_y, s.render.fps = width, height, fps
     s.view_settings.view_transform = "Standard"
     s.eevee.taa_render_samples = 16
+    s.eevee.shadow_pool_size = "1024"                                             # the street needs more than the usual 512 MB, or shadows go missing
     w = bpy.data.worlds.new("world")
     s.world = w
     w.use_nodes = True

@@ -14,8 +14,8 @@ def build(seed=4):
     rnd = random.Random(seed)
     T = lambda n, c, s: kit.toon("roofs." + n, hexc(c), hexc(s))
     walls = [T("wall%d" % i, c, s) for i, (c, s) in enumerate((("#a5798a", "#4a3d60"), ("#96708c", "#443a5e"), ("#b28682", "#50405f")))]
-    tops = [T("top%d" % i, c, s) for i, (c, s) in enumerate((("#c9959a", "#6b5478"), ("#b88798", "#62507a")))]
-    road, walk, leaf = T("road", "#57506e", "#383352"), T("walk", "#857691", "#544a6b"), T("leaf", "#4d6d56", "#2a4148")
+    tops = [T("top%d" % i, c, s) for i, (c, s) in enumerate((("#e0c6d6", "#8a78a6"), ("#d2b6cc", "#7f6d9c")))]
+    road, walk, leaf = T("road", "#57506e", "#383352"), T("walk", "#c0a9c0", "#6f618d"), T("leaf", "#d6c0d3", "#75668f")
     light = kit.flat("roofs.window", hexc("#ffc14d"), glow=True)
     pool = kit.flat("roofs.pool", hexc("#75606c"), glow=True)
     lines = kit.flat("roofs.lines", hexc("#b9a9b4"), glow=True)

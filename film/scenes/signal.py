@@ -18,7 +18,7 @@ cam = kit.camera((0, 0, 100), (0, 1, 0), 30)
 cam.data.clip_end = 900
 
 if part == "up":
-    stop, sounds = 54, [("board/fx/spark", 4, .9)]
+    stop, sounds = 54, [("board/music/lonely", 1, .30), ("board/fx/spark", 4, .9)]
     city = roofs.build()
     kit.sun((.75, .45, -.55), 3)
     a, b = Vector(city["roof"]), Vector((-19, -52, 135))
@@ -36,6 +36,8 @@ else:
         "near": ((-1.9, 2.9), (2.3, 3.4), 1.5, 72, (-.6, -4.6, 3.6), (.3, -4.0, 3.3), (.1, 4.2, -.1)),
         "touch": ((-.62, 3.5), (.72, 3.7), .55, 66, (-.3, -2.4, 2.5), (.1, -1.7, 2.2), (.05, 3.7, -.1))}[part]
     sounds = [("board/fx/wind", 1, .5), ("board/fx/spark", 6, .7), ("board/fx/lock", stop - 26, .8)]
+    if part == "far":
+        sounds += [("board/music/lonely", 1, .30), ("board/04g_0", 22, 1.0)]
     size, light = {"far": (.0105, .8), "near": (.0115, .5), "touch": (.0085, .42)}[part]
     sky.build(light)
     spark = Spark(sky.arc(a, b, high), size)
