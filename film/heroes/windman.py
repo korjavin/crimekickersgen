@@ -2,7 +2,6 @@
 
 build() gives him with open hands; hold(hero) puts the spinning fan into his right fist."""
 import math
-import random
 
 import bpy
 import kit
@@ -266,11 +265,13 @@ def _hair(add, band):
     lower = kit.stack(hslices([(560, 175, 1600, 1432), (600, 200, 1622, 1418), (660, 208, 1618, 1412), (710, 200, 1596, 1420), (750, 180, 1570, 1440), (785, 140, 1540, 1470)]), power=2.2)
     core = kit.blob("hair.core", [upper, lower], kit.toon("hair.dark", HAIR_D, hexc("#2c1309")), voxel=.005, soften=4)
     add(core, ["head"], width=.004)
+    hollow = kit.mesh("hair.hollow", kit.ball(H(0, 1880, 226), (T(62), T(56), T(46))), kit.toon("hair.hollow", hexc("#3a190b"), hexc("#2c1309")))      # the dark inside of the front roll
+    hollow.visible_shadow = False
+    add(hollow, ["head"], width=.002)
     tree, cloth = tree_of(core), tree_of(band)
     curls, marks, shade, thin = [], [], [], []
-    dice = random.Random(7)
 
-    def curl(points, faces, size, flat=.3, start=.35, belly=.42, strand=True):
+    def curl(points, faces, size, flat=.3, start=.35, belly=.42, dark=False):
         """One flat lock along `points`, widest at `belly`, ending in a sharp tip. faces: where its broad side looks, along the way."""
         n, m = 44, 16
         c = [Vector(p) for p in kit.smooth(points, n)]
@@ -288,8 +289,8 @@ def _hair(add, band):
             for k in range(m):
                 a = 2 * math.pi * k / m
                 d = (math.cos(a) + .25) * r
-                marks.append(d + math.copysign(fade, d) if strand and math.sin(a) > 0 else 1)
-                shade.append(max(-math.cos(a) - .62 + .5 * max(0, t - .5), .16 - t) if math.sin(a) > -.01 else 1)     # dark along one edge and at the root
+                marks.append(d + math.copysign(fade, d) if math.sin(a) > 0 else 1)
+                shade.append(max(-math.cos(a) - .62 + .5 * max(0, t - .5), .16 - t) if math.sin(a) > -.01 and not dark else 1)     # dark along one edge and at the root
                 thin.append(min(1, .25 + .75 * full))
         curls.append(kit.rings(rows))
 
@@ -325,46 +326,46 @@ def _hair(add, band):
             pts.append(p); looks.append(looks[5].lerp(look, min(1, i / 4)))
         curl([tuple(p) for p in pts], [tuple(q) for q in looks], size, belly=.4)
 
-    def scatter(count, gap, ok, mid):                       # evenly loose spots on the volume, `gap` apart
-        spots = []
-        for _ in range(count):
-            d = Vector((dice.gauss(0, 1), dice.gauss(0, 1), dice.gauss(0, 1))).normalized()
-            p = tree.ray_cast(Vector(mid) + d, -d)[0]
-            x, s, z = p.x * 1830, 1677 - (p.y - .0267) * 1830, 612 - (p.z - 1.582) * 1830
-            if ok(abs(x), s, z) and all((p - q).length > T(gap(z)) for q, *_ in spots):
-                spots.append((p, x, s, z))
-        return spots
+    def spot(mid, x, s, z):                                 # the place on the volume next to a point of the sheets
+        d = (Vector(H(x, s, z)) - Vector(mid)).normalized()
+        return tree.ray_cast(Vector(mid) + d, -d)[0]
 
-    def way(x, s):                                          # the broad side of a hook looks to the front on the front half, to the back on the back half
-        if s < 1500 and abs(x) < 120:
-            return dice.choice((1, -1))
-        return -1 if (x > 0) == (s > 1510) else 1
-
-    # Nape: small locks below the cloth, hanging straight down.
-    mid = H(0, 1520, 640)
-    for p, x, s, z in sorted(scatter(3000, lambda z: 50, lambda x, s, z: 625 < z < 775 and s < 1612, mid), key=lambda q: -q[3]):
-        calm = abs(x) < 75 and s < 1500                     # flat under the tails of the knot
-        lock(mid, Vector(mid) + Vector((x / 1830 * .3, 0, 1)), p, dice.uniform(22, 32) + 8 * calm, way(x, s), .75, 8 if calm else 18, .9, 75 if calm else dice.uniform(140, 190), .12, False)
-    # The big volume, from its lower edge up to the parting.
-    mid, pole = H(0, 1660, 400), H(34, 1840, 170)
-
-    def free(x, s, z):
-        edge = 375 + (1800 - s) * .42                       # upper edge of the cloth
-        return z < min(edge, 500) + 15 and s < 1792 - 110 * kit.smoothstep((z - 260) / 110) and not (x < 70 and s < 1500 and z > 430) and (s < 1770 or x > 90)
-    big = scatter(5000, lambda z: 74 - 18 * kit.smoothstep((z - 250) / 200), free, mid)
-    for p, x, s, z in sorted(big, key=lambda q: -(q[0] - Vector(pole)).length):
-        size = 43 - 12 * kit.smoothstep((z - 250) / 200) + dice.choice((-12, -5, 2, 8))
-        lock(mid, pole, p, size, way(x, s), .62, 34 if s > 1560 and z > 380 else 24, .45 if z < 260 and s > 1700 else 1, dice.uniform(150, 195), .14)
+    # Tips of the locks: (sideways, depth, height, size, side it hooks to, how far it rolls).
+    # Nape: a few clear locks below the cloth, flowing back and down.
+    mid = Vector(H(0, 1520, 640))
+    for x, s, z, size, stand in ((58, 1430, 772, 34, .5), (118, 1468, 782, 34, .4), (156, 1516, 772, 34, .3), (0, 1424, 735, 36, .5), (92, 1426, 700, 38, .4),
+                                 (168, 1462, 712, 38, .3), (200, 1525, 712, 38, .5), (204, 1580, 716, 32, .6),
+                                 (40, 1424, 655, 32, .5), (130, 1436, 648, 36, .3), (196, 1494, 652, 36, .3), (208, 1566, 652, 34, .6)):
+        for k in (1, -1) if x else (1,):
+            lock(mid, mid + Vector((k * x / 1830 * .3, -.05 * (x > 100), .1)), spot(mid, k * x, s + 5 * k, z + 6 * k), size, -k, .75, 16, stand, 165 + 8 * k, .12, False)
+    # The big volume, from its lower edge up to the parting. Behind the temples the broad side looks half back, half sideways.
+    mid, pole = Vector(H(0, 1660, 400)), Vector(H(34, 1840, 170))
+    behind = [(k * x, s + 6 * k, z + 8 * k, size, -k, 170) for k in (1, -1) for x, s, z, size in
+              ((165, 1466, 498, 34), (208, 1548, 462, 36), (188, 1492, 415, 40), (206, 1556, 362, 42), (152, 1482, 322, 46))]
+    tips = [
+            (-89, 1436, 469, 33, 1, 171), (97, 1437, 469, 39, -1, 185), (32, 1427, 426, 33, -1, 190), (-57, 1433, 387, 29, 1, 155), (95, 1443, 390, 22, -1, 161),
+            (8, 1433, 359, 38, -1, 164), (189, 1583, 480, 33, -1, 178), (-211, 1587, 395, 28, 1, 177), (75, 1456, 318, 28, -1, 156), (-90, 1470, 304, 29, -1, 171),
+            (-190, 1629, 443, 26, 1, 154), (-6, 1469, 282, 37, -1, 156), (195, 1632, 435, 33, -1, 161), (-201, 1661, 393, 41, 1, 159), (-158, 1678, 430, 39, 1, 188),
+            (211, 1613, 381, 42, -1, 157), (-88, 1523, 251, 51, 1, 168), (93, 1512, 261, 45, -1, 154), (146, 1672, 440, 33, -1, 190), (-193, 1639, 285, 30, 1, 186),
+            (-138, 1579, 245, 51, 1, 176), (205, 1666, 351, 32, -1, 172), (45, 1553, 222, 31, -1, 189), (-188, 1728, 320, 48, 1, 166), (-72, 1614, 201, 51, 1, 160),
+            (-157, 1703, 232, 45, 1, 192), (123, 1622, 219, 45, -1, 158), (188, 1688, 274, 31, -1, 159), (8, 1613, 193, 38, -1, 161), (-163, 1771, 261, 31, 1, 183),
+            (121, 1694, 204, 38, -1, 169), (-91, 1741, 189, 45, 1, 192), (154, 1773, 246, 51, -1, 194), (20, 1685, 180, 51, -1, 160), (90, 1762, 190, 45, -1, 183),
+            (15, 1761, 178, 38, -1, 152)]
+    for x, s, z, size, turn, hook in sorted(tips + behind, key=lambda q: -(spot(mid, *q[:3]) - pole).length):
+        stand = .3 if abs(x) >= 100 and s < 1570 else .45 if z < 260 and s > 1700 else 1
+        lock(mid, pole, spot(mid, x, s, z), size, turn, .62, 34 if s > 1560 and z > 380 else 24, stand, hook, .14)
     # Two loose hooks on the crown.
     curl([H(*p) for p in ((-40, 1770, 215), (-84, 1760, 206), (-126, 1740, 176), (-128, 1710, 136), (-104, 1686, 112), (-66, 1670, 106))], [(-1, -1, .2)] * 6, 32)
     curl([H(*p) for p in ((6, 1850, 205), (54, 1850, 190), (84, 1836, 152), (76, 1808, 112), (46, 1780, 90), (4, 1756, 88))], [(-.6, -1, .3), (-1, -1, .1), (-1, -1, 0)], 32)
-    # The two arches over the forehead, parted a little to his left: they rise from the parting, roll over and end in a point.
+    # The two arches over the forehead, parted a little to his left: they rise from the parting, roll forward and over and end in a point.
+    # Two thin strands lie in shade in the hollow of the bigger one.
     AHEAD = (0, -1, .15)
-    for pts, looks, size in (
-            (((52, 1868, 292), (74, 1884, 246), (56, 1896, 200), (4, 1898, 180), (-52, 1890, 200), (-92, 1888, 252), (-118, 1880, 306), (-162, 1846, 346), (-208, 1800, 346), (-232, 1766, 306)), (AHEAD, (-.2, -1, .6), (-1, -1, .5), (-1, -.7, 0)), 50),
-            (((50, 1868, 292), (84, 1880, 246), (128, 1862, 222), (172, 1832, 246), (196, 1812, 300), (226, 1792, 334), (262, 1776, 322), (264, 1768, 284)), (AHEAD, (.4, -1, .6), (1, -1, .3), (1, -.7, 0)), 47),
-            (((36, 1862, 292), (34, 1878, 256), (0, 1886, 232), (-44, 1882, 246), (-72, 1872, 290), (-74, 1868, 336)), (AHEAD, (0, -1, .4), (-.3, -1, 0)), 30)):
-        curl([H(*p) for p in pts], looks, size, start=.3, belly=.45, flat=.4)
+    for pts, looks, size, belly in (
+            (((50, 1866, 290), (78, 1926, 248), (62, 1952, 196), (4, 1930, 168), (-58, 1872, 184), (-108, 1822, 238), (-136, 1830, 304), (-168, 1812, 346), (-210, 1772, 346), (-232, 1736, 306)), (AHEAD, (-.2, -1, .6), (-1, -1, .5), (-1, -.7, 0)), 46, .66),
+            (((52, 1866, 290), (84, 1914, 246), (126, 1886, 218), (170, 1836, 242), (196, 1800, 300), (226, 1772, 334), (262, 1750, 322), (264, 1736, 284)), (AHEAD, (.4, -1, .6), (1, -1, .3), (1, -.7, 0)), 47, .45),
+            (((42, 1880, 294), (44, 1916, 262), (8, 1926, 230), (-40, 1916, 236), (-76, 1898, 268), (-92, 1884, 304)), (AHEAD, (0, -1, .4), (-.3, -1, 0)), 19, .45),
+            (((36, 1886, 296), (26, 1914, 274), (-8, 1920, 256), (-42, 1912, 266), (-64, 1902, 296)), (AHEAD, (0, -1, .4), (-.3, -1, 0)), 14, .45)):
+        curl([H(*p) for p in pts], looks, size, start=.3, belly=belly, flat=.4, dark=size < 20)
 
     locks = kit.mesh("hair", join(curls), kit.toon("hair", HAIR, hexc("#5d2b12"), line=.0007, shadow=True))
     for name, values in (("line", marks), ("shadow", shade)):
