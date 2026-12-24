@@ -22,7 +22,7 @@ from mathutils import Quaternion, Vector
 
 CHILD = dict(hips=.56, waist=.64, ribs=.73, throat=.878, chin=.918, top=1.175, shoulder=(.096, .846), elbow=(.166, .706), wrist=(.226, .574), tip=(.262, .478),
              thigh=(.050, .575), knee=(.057, .320), ankle=(.061, .062), toe=.11, head=(1.040, 1.0), hand=.60,
-             trunk=[(.515, .114, .092), (.60, .108, .086), (.72, .102, .078), (.81, .102, .072), (.855, .086, .058), (.885, .046, .044)],
+             trunk=[(.548, .112, .090), (.60, .108, .086), (.72, .102, .078), (.81, .102, .072), (.855, .086, .058), (.885, .046, .044)],
              sleeve=.039, cuff=.031, leg=(.052, .043, .036))
 ADULT = dict(hips=.90, waist=.98, ribs=1.10, throat=1.385, chin=1.465, top=1.735, shoulder=(.158, 1.355), elbow=(.226, 1.100), wrist=(.272, .862), tip=(.298, .690),
              thigh=(.080, .915), knee=(.090, .500), ankle=(.096, .085), toe=.17, head=(1.600, .97), hand=.92,
@@ -178,7 +178,7 @@ def _figure(name, D, skin, hair, top, second, legs, cut, kind, adult=False):
     # Legs, shoes, arms and hands.
     a, b, e = D["leg"]
     pants = kit.blob("legs", [tube([(s * D["thigh"][0], .002, D["hips"] + (.02 if not adult else -.02), a, a * 1.05), (*J["shin." + q][0], b, b), (*(Vector(J["foot." + q][0]) + Vector((0, 0, .015))), e, e)], 30, 20) for s, q in s2]
-                     + [ball((0, .003, D["hips"] + .005), (D["trunk"][0][1] * .94, D["trunk"][0][2] * .95, .05) if not adult else (.13, .09, .08))], T("legs", legs), vox, 5)
+                     + [ball((0, .003, .505), (.119, .096, .062)) if not adult else ball((0, .003, D["hips"] + .005), (.13, .09, .08))], T("legs", legs), vox, 5)
     kit.calm_light(pants, 30)
     add(pants, ["hips"] + [n + q for n in ("thigh.", "shin.") for q in "LR"], .02, thick={"hips": .03})
     for s, q in s2:

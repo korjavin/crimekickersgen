@@ -1,10 +1,11 @@
 """Small things that heroes hold, wear or use. Each function returns one empty; its origin is where a hand grips the thing.
 A thing stands upright (Z) and faces -Y. Moving parts hang on it as custom properties: things.box()["lid"].
 
-    b = things.badge(); things.give(hero, b, "R")            card: pinched, front to the palm side. "card back", "fist", "palm", "under": see WAYS
+    b = things.badge(); things.give(hero, b, "R")            card: pinched, front to the palm side. "card back", "fist", "palm", "under", "torch": see WAYS
+                                                             "torch" for the flashlight: its light goes between the thumb and the fingertips; point the fingers a little below the target
     things.wear(hero, things.badge(), .085, 1.36)            badge flat on Marcel's shirt, rigid, at x, z of the unposed hero
     things.stick(hero, "T-04")                               sticker that lies on the clothes and bends with them; "P-03", "ITEM"; width, x, z to move it
-                                                             Marcel z 1.31, Primm 1.33, boss 1.43 with width .30 (13b)
+                                                             Marcel z 1.31 (then his badge at z 1.46), Primm 1.33, boss 1.43 with width .30 (13b)
 Held:   badge, wallet ["leaf"] (turn z: 0 open, 2.7 shut), photo, drawing, bowl, spoon, flashlight ["beam"], clipboard, folder, sign (paper DAD), seal (paper on the door, 16a), sticker
 Large, origin on the floor below the middle: box ["lid", "grip"] (lid: turn x, 0 shut, -1.83 open), carton ["flaps"], chair (empty, for DAD), dummy,
         button ["cap"] (press along -Z by .035), stamp ["base", "lower", "upper", "head"] (arm with rubber stamp: turn base z, the others x), robot_head (of a broken robot, 17c)
@@ -27,7 +28,7 @@ from sets.home import bowl as soup_bowl, group, inked, join, plain, show, solid,
 PICS = Path(__file__).resolve().parent / "things"
 # How a hand holds: thing's Z and front as letters of the hand (w: to the fingertips, m: to the thumb, d: out of the palm), place along w and d in metres, shape of the fingers.
 WAYS = {"card": ("w", "d", .150, .022, dict(hold=1)), "card back": ("w", "-d", .150, .022, dict(hold=1)), "fist": ("m", "w", .078, .030, dict(fist=.92)),
-        "palm": ("d", "w", .085, .026, dict(open=.6)), "under": ("-w", "d", .125, .030, dict(hold=1))}
+        "palm": ("d", "w", .085, .026, dict(open=.6)), "torch": ("mw", "d", .085, .030, dict(fist=.92)), "under": ("-w", "d", .125, .030, dict(hold=1))}
 
 
 def T(n, lit, dark=None):
@@ -67,9 +68,10 @@ def pic(name, x, z, y, file):
 def give(h, thing, hand="R", way="card", shift=(0, 0, 0)):
     """Put a thing into a hand for good and close the fingers. shift: metres in the thing's own axes."""
     o, w, m, d, size, _ = h.grids[hand]
-    axis = {"w": w, "m": m, "d": d, "-w": -w, "-d": -d}
+    axis = {"w": w, "m": m, "d": d, "-w": -w, "-d": -d, "mw": (m + w).normalized()}
     up, front, along, off, fingers = WAYS[way]
     z, y = axis[up], -axis[front]
+    assert abs(z.dot(y)) < .05, "thing would be sheared"
     turn = Matrix((y.cross(z), y, z)).transposed().to_4x4()
     bone = h.rig.data.bones["hand." + hand]
     thing.parent, thing.parent_type, thing.parent_bone = h.rig, "BONE", bone.name
@@ -105,6 +107,7 @@ def stick(h, text="T-04", width=.30, x=0.0, z=1.31, bones=("chest",)):
     o = pic("things.sticker." + h.rig.name, (0, 1), (0, 1), 0, label(text))
     o.data.clear_geometry()
     ys = [[at(x + width * (i / n - .5), z + high * (j / m - .5)) for i in range(n + 1)] for j in range(m + 1)]
+    ys = [[min(ys[min(max(j + b, 0), m)][min(max(i + a, 0), n)] for a in (-1, 0, 1) for b in (-1, 0, 1)) for i in range(n + 1)] for j in range(m + 1)]           # over buckles, not through them
     ys = [[min(max(y, min(map(min, ys))), min(map(min, ys)) + .09) for y in row] for row in ys]                    # paper does not follow deep folds
     v = [(x + width * (i / n - .5), sum(ys[min(max(j + b, 0), m)][min(max(i + a, 0), n)] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9 - .012, z + high * (j / m - .5)) for j in range(m + 1) for i in range(n + 1)]
     o.data.from_pydata(v, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)])
@@ -277,6 +280,9 @@ def box():
         top = [cube("box.lid", (-W, W), (-2 * D, 0), (.09, .12), orange), cube("box.lid lining", (-W + t, W - t), (-2 * D + t, -t), (.07, .09), inside, 0)]
         top += [cube("box.lid side", x, y, (0, .1), orange) for x, y in (((-W, W), (-2 * D, -2 * D + t)), ((-W, W), (-t, 0)), ((-W, -W + t), (-2 * D, 0)), ((W - t, W), (-2 * D, 0)))]
         top.append(inked("box.handle", tube([(-.12, -2 * D - .002, .075, .012, .012), (-.11, -2 * D - .050, .080, .013, .013), (.11, -2 * D - .050, .080, .013, .013), (.12, -2 * D - .002, .075, .012, .012)], 24, 12, (0, 0, 1)), steel, .004))
+        top += twins(top[-1])
+        for o in top:
+            o.visible_shadow = False                                                  # the edge of its own shadow in the lid is all teeth
         grip = bpy.data.objects.new("box.grip", None)
         bpy.context.collection.objects.link(grip)
         grip.location = (0, -2 * D - .05, .08)
@@ -308,6 +314,7 @@ def carton(w=.40, d=.30, h=.26, full=True):
         for i, (x, y, long, turn) in enumerate(((0, -d / 2, w, 0), (w / 2, 0, d, math.pi / 2), (0, d / 2, w, math.pi), (-w / 2, 0, d, -math.pi / 2))):
             f = hinge(f"carton.hinge{i}", (x, y, h), [cube("carton.flap", (-long / 2, long / 2), (0, t), (0, d * .40), card, .005)])
             f.rotation_euler = (2.2, 0, turn)
+            f.children[0].visible_shadow = False                                      # thin and close to the wall: teeth
             flaps.append(f)
         return {f"flap{i}": f for i, f in enumerate(flaps)}
     return make("carton", b, quiet=False)
@@ -429,7 +436,7 @@ def robot_head():
         o = light_robot("robot_head", bones=("head",), centre=True)
         o["glow"] = 1.0
         tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons])
-        paths = [[(.10, .36), (.13, .31), (.09, .27), (.14, .23), (.12, .19)], [(.13, .31), (.19, .29), (.21, .25)], [(.09, .27), (.04, .25)]]
+        paths = [[(.075, .285), (.10, .25), (.065, .215), (.105, .18), (.085, .15)], [(.10, .25), (.15, .235), (.165, .20)], [(.065, .215), (.02, .20)]]
         hit = lambda x, z: tree.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0)))[0] or Vector((x, 0, z))
         for p in paths:
             pts = [(1 - t) * Vector(a) + t * Vector(c) for a, c in zip(p, p[1:]) for t in (0, .25, .5, .75)] + [Vector(p[-1])]
@@ -448,18 +455,14 @@ def apron(h):
     def b():
         white = T("apron", "#fbf8f0", "#c9c3ba")
         rows = [(z, .30 + .16 * kit.smoothstep((1.16 - z) / .10)) for z in [1.56 - .92 * j / 40 for j in range(41)]]
-        depth, v = -9, []
-        for z, w in rows:
-            row = [at(w * (i / 24 - .5) * 2 * .92, z) for i in range(25)]
-            lead = min(row)
-            if z < 1.16:
-                lead = min(lead, depth if depth > -9 else lead)
-            depth = lead
+        v, lead = [], [min(at(w * u / 30, z + dz) for u in range(-28, 29) for dz in (0, .0115)) for z, w in rows]      # 1 cm apart: handcuffs and baton stay behind it
+        skirt = min(l for l, (z, _) in zip(lead, rows) if z < 1.16) - .035       # the handcuffs swing forward in the hanging pose
+        lead = [min(lead[max(j - 3, 0):j + 4]) if rows[j][0] > 1.16 else skirt for j in range(41)]
+        lead = [sum(lead[min(max(j + k, 0), 40)] for k in range(-4, 5)) / 9 for j in range(41)]
+        for j, (z, w) in enumerate(rows):
             for i in range(25):
                 u = (i / 24 - .5) * 2
-                fold = .012 * math.sin(u * 14) * kit.smoothstep((1.10 - z) / .30)
-                y = min(row[i], lead + .30 * u * u) if z > 1.16 else lead + .22 * u * u
-                v.append((u * w, y - .020 + fold, z))
+                v.append((u * w, lead[j] + .06 * u * u - .020 + .012 * math.sin(u * 14) * kit.smoothstep((1.10 - z) / .30), z))
         o = kit.mesh("apron.cloth", (v, [(j * 25 + i, j * 25 + i + 1, (j + 1) * 25 + i + 1, (j + 1) * 25 + i) for j in range(40) for i in range(24)]), white)
         s = o.modifiers.new("thick", "SOLIDIFY")
         s.thickness = .006
