@@ -268,6 +268,9 @@ def print_on(o, mat, lit, dark, place):
         L.new(t.outputs["Alpha"], m.inputs[0])
         L.new(t.outputs["Color"], m.inputs[7])
         L.new(m.outputs[2], step.inputs[slot])
+        if file == lit:                                     # night colours are made from the light version
+            for n in [n for n in N if n.type == "VECT_MATH" and n.operation == "MULTIPLY_ADD"]:
+                L.new(m.outputs[2], n.inputs[0])
 
 
 # ---------- movement ----------
