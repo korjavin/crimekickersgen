@@ -79,6 +79,16 @@ def mix(hero, one, two, w):
     return out, Vector(one[1]).lerp(Vector(two[1]), w)
 
 
+def planted(hero, root, apart=0.0, knees=(0, -1, 0)):
+    """Legs for a body moved by `root` while the feet stay where they stand: crouching, bending, leaning. apart: metres each foot moves out."""
+    J, out, root = hero.joints, {}, Vector(root)
+    for s, k in ((1, "L"), (-1, "R")):
+        hip, knee, foot = (Vector(J[b + k][0]) for b in ("thigh.", "shin.", "foot."))
+        out["thigh." + k], out["shin." + k] = reach(hip + root, foot + Vector((s * apart, 0, 0)), (knee - hip).length, (foot - knee).length, Vector(knees) + Vector((s * .15, 0, 0)))
+        out["foot." + k] = Quaternion()
+    return out
+
+
 def calm(hero, aims, amount):
     """Bring recorded arm gestures part of the way (0..1) down to hanging arms."""
     quiet = mix(hero, (aims, (0, 0, 0)), (idle(hero, 0, 0), (0, 0, 0)), amount)[0]

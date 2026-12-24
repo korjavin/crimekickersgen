@@ -26,6 +26,7 @@ def build():
     J["chest"] = (J["spine"][1], (0, Y(210), Z(235)), "spine")
     J["neck"] = (J["chest"][1], (0, Y(210), Z(170)), "chest")
     J["head"] = (J["neck"][1], (0, Y(210), Z(40)), "neck")
+    J["beret"] = ((0, Y(205), Z(62)), (0, Y(205), Z(10)), "head")          # so that somebody can straighten it: h.bend["beret"]
     for s, k in ((1, "L"), (-1, "R")):
         P = lambda x, d, y: (s * S(x), Y(d), Z(y))
         J["arm." + k] = (P(92, 208, 272), P(182, 208, 398), "chest")
@@ -127,8 +128,8 @@ def build():
     crown = [hoop(*r) for r in kit.smooth([(18, 44, 64, 0, 0, 0), (17, 53, 72, -1, 1, .05), (20, 63, 77, -9, 5, .20), (27, 70, 81, -15, 8, .24), (37, 69, 78, -16, 8, .20),
                                            (46, 60, 68, -14, 6, .14), (55, 40, 46, -12, 4, .08), (59, 18, 20, -11, 3, .03), (60, 2, 2, -11, 3, 0)], 50)]
     add(kit.mesh("band", kit.rings(band), kit.toon("band", hexc("#1b2350"), hexc("#0e122e"))), ["head"], width=.0035)
-    add(kit.mesh("beret", kit.rings(crown), beret), ["head"])
-    add(kit.mesh("nub", kit.ball(base + tip @ Vector((S(-26), S(12), S(62))), (S(9), S(9), S(8))), beret), ["head"])
+    add(kit.mesh("beret", kit.rings(crown), beret), ["beret"])
+    add(kit.mesh("nub", kit.ball(base + tip @ Vector((S(-26), S(12), S(62))), (S(9), S(9), S(8))), beret), ["beret"])
 
     # Shirt: torso, sleeves and rolled cuffs melted together. Zone is the open neck; line is the button strip.
     torso = kit.stack(slices([(478, 0, 90, 119, 254), (460, 0, 93, 113, 260), (430, 0, 92, 115, 264), (374, 0, 98, 114, 270), (330, 0, 101, 117, 276), (290, 0, 99, 131, 281),
