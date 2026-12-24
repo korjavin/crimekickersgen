@@ -90,3 +90,14 @@ def speak(face, letters, start, fps=24):
 def blink(face, frame):
     for d, v in ((-2, 0), (0, 1), (1, 1), (4, 0)):
         face.set(frame + d, blink=v)
+
+
+def touch(hero, frame, aims, root, side, point, amount=1.0, point_way=(0, -1, .1), pole=(0, .5, -1)):
+    """Stretch one arm so that the fingertips come to `point` (hero's own space). amount 0..1 blends it in. Returns new aims."""
+    M = hero.pose(frame, aims, root)
+    J = hero.joints
+    size = lambda b: (Vector(J[b + side][1]) - Vector(J[b + side][0])).length
+    way = Vector(point_way).normalized()
+    wrist = Vector(point) - way * size("hand.")
+    up, low = reach(M["arm." + side].to_translation(), wrist, size("arm."), size("fore."), pole)
+    return mix(hero, (aims, root), ({**aims, "arm." + side: up, "fore." + side: low, "hand." + side: way}, root), amount)[0]

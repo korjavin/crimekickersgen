@@ -1,6 +1,6 @@
 """Ground-floor lobby with the security desk, at night (scene 4). Metres; the camera side is -Y, the street is behind +Y.
 
-build() returns the parts that move: arm (turnstile), reader (light), doors (left, right), screen (the side facing the guard).
+build() returns the parts that move: arm (turnstile), reader (light), doors (left, right), screens (pictures on the monitor: show one, hide the rest).
 """
 import math
 from pathlib import Path
@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 NIGHT = ((1.05, .78, .46), (.16, .32, .80, .0, .01, .04), (.045, .085, .23, .003, .008, .028))        # lamp, moon, darkness
 
 
-def build(screen_picture=Path(__file__).parent / "lobby" / "screen_idle.png"):
+def build(screens=(Path(__file__).parent / "lobby" / "screen_idle.png",)):
     T = lambda n, c: kit.toon(n, hexc(c))
     wall, pale, metal, dark, floor_ = T("wall", "#c9b8a6"), T("pale", "#d8d3c8"), T("metal", "#b9b8b8"), T("dark", "#4b4a50"), T("floor", "#b4aeae")
     seam, gold, green, paper, wood = T("seam", "#77727a"), T("gold", "#f0a631"), T("leaf", "#7f8f2e"), T("paper", "#f3eee0"), T("wood", "#8a5a34")
@@ -26,15 +26,20 @@ def build(screen_picture=Path(__file__).parent / "lobby" / "screen_idle.png"):
     for i in range(-5, 9):
         box("seam", (-9, 10), (i * 1.2 - .008, i * 1.2 + .008), (0, .003), seam, 0)
     H = 4.2
-    box("ceiling", (-9, 10), (-2.5, 10), (H, H + .2), wall, 0)
+    box("ceiling", (-9, 10), (-7, 10), (H, H + .2), wall, 0)
     for i in range(-7, 9):
-        box("seam", (i * 1.2 - .012, i * 1.2 + .012), (-2.5, 10), (H - .004, H), dark, 0)
-    for i in range(-2, 9):
+        box("seam", (i * 1.2 - .012, i * 1.2 + .012), (-7, 10), (H - .004, H), dark, 0)
+    for i in range(-5, 9):
         box("seam", (-9, 10), (i * 1.2 - .012, i * 1.2 + .012), (H - .004, H), dark, 0)
     for x, y in ((-3.6, 3.6), (-3.6, 7.2), (0, 3.6), (0, 7.2), (3.6, 7.2)):
         box("panel", (x + .05, x + 1.15), (y + .05, y + .55), (H - .03, H), glow("panel", "#4a78c8"))
-    box("left wall", (-6.4, -6.1), (-3, 10), (0, H), wall)
-    box("right end", (9, 9.3), (-3, 10), (0, H), wall)
+    box("left wall", (-6.4, -6.1), (-7, 10), (0, H), wall)
+    box("right end", (9, 9.3), (-7, 10), (0, H), wall)
+    box("inner wall", (-9, 10), (-7.3, -7), (0, H), wall)                  # behind the usual camera place: lifts to the offices
+    for x in (-4.6, -2.4, 1.4):
+        box("lift frame", (x - .72, x + .72), (-7, -6.94), (0, 2.45), dark)
+        for a, b in ((x - .6, x - .005), (x + .005, x + .6)):
+            box("lift door", (a, b), (-6.94, -6.92), (.02, 2.32), metal)
     for x, y in ((-5.2, 1.7), (-6, 8.6), (3.1, 8.6)):
         box("pillar", (x, x + .8), (y, y + .8), (0, H), wall)
 
@@ -91,10 +96,10 @@ def build(screen_picture=Path(__file__).parent / "lobby" / "screen_idle.png"):
     box("desk top", (.25, 4.45), (-.1, .85), (.94, 1.03), pale)
     for x in (1.35, 3.35):
         box("seam", (x - .006, x + .006), (-.004, 0), (.1, .94), seam, 0)
-    turn = Matrix.Translation((1.35, .42, 0)) @ Matrix.Rotation(.35, 4, "Z")
+    turn = Matrix.Translation((1.35, .42, 0)) @ Matrix.Rotation(-.35, 4, "Z")
     bits = [box("monitor", (-.36, .36), (-.03, .03), (1.2, 1.66), dark), box("neck", (-.04, .04), (-.05, -.01), (1.05, 1.3), dark), box("foot", (-.17, .17), (-.12, .1), (1.03, 1.055), dark)]
-    screen = kit.picture("screen", (.33, -.33), (1.235, 1.63), .032, screen_picture)
-    for b in bits + [screen]:
+    pages = [kit.picture("screen", (.33, -.33), (1.235, 1.63), .032, p) for p in screens]
+    for b in bits + pages:
         b.matrix_world = turn @ b.matrix_world
     clip = [box("board", (-.13, .13), (-.18, .18), (1.03, 1.042), wood, .008), box("sheet", (-.11, .11), (-.16, .14), (1.042, 1.046), paper, .004), box("clip", (-.05, .05), (.13, .18), (1.042, 1.06), metal, .006)]
     clip += [box("line", (-.09, .09), (y - .002, y + .002), (1.0465, 1.047), dark, 0) for y in (-.12, -.08, -.04, 0, .04, .08)]
@@ -200,7 +205,7 @@ def build(screen_picture=Path(__file__).parent / "lobby" / "screen_idle.png"):
     fill = bpy.data.lights.new("screen light", "SPOT")                     # the monitor lights the guard's face
     fill.color, fill.energy, fill.spot_size, fill.spot_blend, fill.shadow_soft_size = (1, 0, 0), 60, math.radians(100), 0, 0
     f = bpy.data.objects.new("screen light", fill)
-    f.location, f.rotation_euler = (1.5, .55, 1.45), (math.radians(100), 0, math.radians(-25))
+    f.location, f.rotation_euler = (1.45, .55, 1.45), (math.radians(97), 0, math.radians(-15))
     bpy.context.collection.objects.link(f)
     wash = bpy.data.lights.new("emblem light", "SPOT")                     # a round pool of lamplight around the emblem
     wash.color, wash.energy, wash.spot_size, wash.spot_blend, wash.shadow_soft_size = (1, 0, 0), 900, math.radians(50), 0, 0
@@ -210,4 +215,4 @@ def build(screen_picture=Path(__file__).parent / "lobby" / "screen_idle.png"):
     bpy.context.collection.objects.link(g)
     moon = kit.sun((.22, -1, -.52), 5)
     moon.data.color = (0, 0, 1)
-    return dict(arm=arm, reader=reader, gate_light=lamp_ok, doors=doors, screen=screen, lamp=o)
+    return dict(arm=arm, reader=reader, gate_light=lamp_ok, doors=doors, screens=pages, lamp=o)
