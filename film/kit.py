@@ -202,6 +202,22 @@ def slab(name, outline, y, mat, ink=.012):
     return edges(o, ink) if ink else o
 
 
+def picture(name, x, z, y, path):
+    """A drawn picture standing upright and shining by itself: a view behind a window, a computer screen."""
+    m = flat(name, (1, 1, 1), glow=True)
+    N, L = m.node_tree.nodes, m.node_tree.links
+    tex = N.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(path))
+    L.new(tex.outputs[0], next(n for n in N if n.type == "EMISSION").inputs[0])
+    o = mesh(name, ([(a, y, b) for b in z for a in x], [(0, 1, 3, 2)]), m, False)
+    uv = o.data.uv_layers.new()
+    for loop in o.data.loops:
+        i = loop.vertex_index
+        uv.data[loop.index].uv = (i % 2, i // 2)
+    o.visible_shadow = False
+    return o
+
+
 # ---------- comic look ----------
 
 NIGHT = None        # set by stage(night=...): (lamp tint, moon tint, darkness tint). Red light then means lamp, blue light means moon.
@@ -212,8 +228,8 @@ def _night(node, op, mix, color, lit=None):
     glow = node("ShaderNodeShaderToRGB", node("ShaderNodeBsdfDiffuse", (1, 1, 1, 1)))
     red, _, blue = node("ShaderNodeSeparateColor", glow, all_outputs=True)
 
-    def tint(c, t):
-        return node("ShaderNodeVectorMath", c if isinstance(c, bpy.types.NodeSocket) else tuple(c), tuple(t), operation="MULTIPLY")
+    def tint(c, t):                                     # three factors, then three to add: night air is never quite black
+        return node("ShaderNodeVectorMath", c if isinstance(c, bpy.types.NodeSocket) else tuple(c), t[:3], t[3:] or (0, 0, 0), operation="MULTIPLY_ADD")
     lamp = op("GREATER_THAN", red, .30)
     if lit is not None:
         lamp = op("MULTIPLY", lamp, lit)
