@@ -18,7 +18,7 @@ STYLE = ("One film frame, 16:9. 3D toon characters with comic-book finish: clean
 DEAL = "exactly the yellow picture from the reference with the two signs: people into a BOX on the left, man and girl hand in hand on the right, one orange button below"
 STICKER = 'a big orange rectangular sticker with the words "ITEM T-04" on his chest'
 SPARK = "a small bright amber spark of light with a glowing trail"
-N, M, D, B, L, F, W, P, X = "Ivan", "1YYTlNs7nGf3sEaTb78E", "Jessica", "Eric", "Petra", "Bill", "Will", "Liam", "Callum"
+N, M, D, B, L, F, W, P, X = "EOJFUKycSxq73dLDpesB", "1YYTlNs7nGf3sEaTb78E", "Jessica", "Eric", "Petra", "Bill", "Will", "Liam", "Callum"
 
 SHOTS = [
     # 1 Breakfast

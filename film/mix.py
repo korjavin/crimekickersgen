@@ -15,4 +15,4 @@ for i, (name, frame, loud) in enumerate(plan["sounds"], 1):
     mix.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={loud},adelay={round((frame - 1) / 24 * 1000)}:all=1[s{i}]")
 n = len(plan["sounds"])
 mix.append("".join(f"[s{i}]" for i in range(1, n + 1)) + f"amix=inputs={n}:normalize=0:duration=longest,apad,alimiter=limit=.9:level=0[a]")
-subprocess.run(cmd + ["-filter_complex", ";".join(mix), "-map", "0:v", "-map", "[a]", "-t", str(plan["frames"] / 24), "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
+subprocess.run(cmd + ["-filter_complex", ";".join(["[0:v]crop=trunc(iw/2)*2:trunc(ih/2)*2[v]"] + mix), "-map", "[v]", "-map", "[a]", "-t", str(plan["frames"] / 24), "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
