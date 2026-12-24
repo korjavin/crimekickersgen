@@ -36,4 +36,4 @@ for f in frames:
 for f in (18, 60, 88):
     motion.blink(dad.face, f)
 dad.face.set(1, tender=.5)
-render(out, STOP, [("board/music/home", 1, .30), ("board/02a_0", 12, 1.0)], want)
+render(out, STOP, [("board/music/home", 1, .30), ("board/02a_0", 4, 1.0)], want)

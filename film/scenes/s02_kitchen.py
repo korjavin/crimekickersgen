@@ -21,7 +21,7 @@ body = [o for o in bpy.data.objects if o == robot.rig or o.parent == robot.rig]
 kit.sun((-.55, .75, -.8), 3)
 eye, aim, lens = lab.SHOTS["02b"]
 cam = kit.camera(eye, aim, lens)
-STOP, SPEED = 72, .42 / 24                                             # metres of belt per frame
+STOP, SPEED = 96, .42 / 24                                             # metres of belt per frame
 first, last = map(int, want[0].split("-")) if want and "-" in want[0] else (1, STOP)
 frames = sorted(map(int, want)) if want and "-" not in want[0] else range(max(1, first - 12), last + 1)
 home = bpy.data.collections.new("riders")                              # one robot, shown on every place of the belt

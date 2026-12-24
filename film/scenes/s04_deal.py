@@ -118,8 +118,8 @@ for f in frames:
     elif now == "offer":
         t = f - C["offer"]                                             # "Bring back three" is the left sign, "Go home" the right one
         mid, along, away_ = Vector((1.35, .42, 1.43)), Vector((-math.cos(.35), math.sin(.35), 0)), Vector((math.sin(.35), math.cos(.35), .02))
-        x = -.165 * ease(t, 22, 32) + .330 * ease(t, 43, 53)
-        near = ease(t, 22, 32)
+        x = -.165 * ease(t, 30, 40) + .330 * ease(t, 49, 58)
+        near = ease(t, 30, 40)
         p = mid + along * x + Vector((0, 0, .035 * near))
         shot(cam, f, p + away_ * (.74 - .24 * near), p, 40)
     elif now == "choice":
