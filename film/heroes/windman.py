@@ -106,7 +106,7 @@ def build():
 
     bone, face = _head(add)
     band = _band(bone, add)
-    _hair(add)
+    _hair(add, band)
     cloth = kit.Face(band)
 
     # Drawings on the cloth. The two folds over the eyes work as brows: up / down.
@@ -154,7 +154,7 @@ def _head(add):
         (300, [(0, 1900), (45, 1893), (95, 1868), (140, 1818), (166, 1750), (172, 1670), (168, 1590), (118, 1495), (0, 1460)]),
         (250, [(0, 1850), (38, 1845), (75, 1825), (108, 1785), (126, 1730), (130, 1670), (126, 1600), (88, 1535), (0, 1510)]),
         (228, [(0, 1800), (25, 1797), (50, 1785), (68, 1760), (78, 1720), (80, 1670), (78, 1620), (50, 1570), (0, 1555)]))])
-    nose = kit.stack(hslices([(570, 14, 1966, 1900), (565, 32, 1976, 1900), (554, 45, 1990, 1900), (541, 47, 1998, 1900), (528, 42, 1995, 1900), (514, 36, 1983, 1900), (495, 30, 1970, 1900), (470, 25, 1955, 1900), (445, 20, 1940, 1900)]), power=1.8)
+    nose = kit.stack(hslices([(570, 14, 1966, 1900), (565, 32, 1988, 1900), (554, 45, 2006, 1900), (541, 47, 2011, 1900), (528, 42, 2007, 1900), (514, 36, 1996, 1900), (495, 30, 1970, 1900), (470, 25, 1955, 1900), (445, 20, 1940, 1900)]), power=1.8)
     neck = kit.stack(hslices([(935, 214, 1890, 1462), (870, 206, 1876, 1476), (820, 201, 1868, 1488), (780, 194, 1866, 1498), (740, 182, 1858, 1510), (690, 160, 1830, 1530), (640, 140, 1790, 1560)]), power=2.1)
     soft = kit.ball(H(0, 1888, 748), (T(92), T(66), T(38)))           # the soft place under the chin
     lobes = [kit.ball(H(s * 194, 1668, 588), (T(15), T(27), T(40)), Matrix.Rotation(s * -.25, 3, "Z")) for s in (1, -1)]
@@ -186,7 +186,7 @@ def _head(add):
         g.add([v.index], kit.smoothstep((away - .4) / .9), "REPLACE")
 
     face = kit.Face(head)
-    line = kit.stroke([(-T(74), HZ(617)), (-T(40), HZ(611)), (0, HZ(609)), (T(40), HZ(611)), (T(74), HZ(617))], T(7))
+    line = kit.stroke([(T(x), HZ(z)) for x, z in ((-80, 605), (-68, 611), (-36, 611), (0, 609), (36, 611), (68, 611), (80, 605))], T(5))
 
     def opened(w, top, bottom):                           # starts on the same points as the closed line, so it opens
         m = len(line) // 2
@@ -243,119 +243,134 @@ def _band(skin, add):
     for i, e in enumerate(edges):
         g.add([i], kit.smoothstep(e / T(14)) if i % m < rows else 0, "REPLACE")
     red = kit.toon("knot", RED, RED_D)
-    knot = [kit.ball(H(s * 13, 1392 - 3 * s, 541), (T(17), T(24), T(35)), Matrix.Rotation(s * .15, 3, "Y")) for s in (1, -1)]
-    tails = [kit.tube([(*H(s * x, d, z), T(a), T(b)) for x, d, z, a, b in ((8, 1392, 560, 9, 10), (22, 1378, 590, 19, 14), (40, 1366, 640, 27, 17), (54, 1360, 692, 34, 20), (55, 1360, 700, 34, 20))], n=20) for s in (1, -1)]
-    add(kit.mesh("tails", join(tails), red), ["head"], width=.0035)
+    knot = [kit.ball(H(s * 13, 1392 - 3 * s, 541), (T(21), T(27), T(37)), Matrix.Rotation(s * .15, 3, "Y")) for s in (1, -1)]
+    def ribbon(rows, look):                               # flat strip with a cut end
+        c = [Vector(H(*p[:3])) for p in rows]
+        out = []
+        for i, p in enumerate(c):
+            u = (c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]).cross(Vector(look)).normalized() * T(rows[i][3])
+            w = Vector(look).normalized() * T(4)
+            out.append([tuple(q) for q in (p + u + w, p - u + w, p - u - w, p + u - w)])
+        return kit.rings(out)
+    tails = [ribbon(((-4, 1380, 556, 10), (-24, 1362, 600, 19), (-46, 1340, 650, 26), (-66, 1318, 702, 31)), (-.8, 1, .3)),
+             ribbon(((4, 1380, 556, 10), (22, 1372, 602, 19), (38, 1362, 656, 26), (50, 1350, 716, 31)), (.8, 1, .1))]
+    add(kit.mesh("tails", join(tails), red, False), ["head"], width=.0035)
     add(kit.mesh("knot", join(knot), red), ["head"], width=.0035)
     return band
 
 
-def _hair(add):
-    """Dark inner volume with big separate curls on it, each with its own ink edge."""
+def _hair(add, band):
+    """Dark inner volume under flat, tapered locks. They fall away from the parting like shingles and hook outward at the tip."""
     upper = kit.stack(hslices([(178, 40, 1790, 1690), (190, 95, 1835, 1620), (220, 145, 1866, 1550), (260, 180, 1872, 1490), (290, 196, 1862, 1462), (330, 207, 1828, 1440), (390, 212, 1775, 1428),
                                (440, 212, 1705, 1425), (480, 208, 1640, 1428), (520, 190, 1580, 1432)]), power=2.2)
     lower = kit.stack(hslices([(560, 175, 1600, 1432), (600, 200, 1622, 1418), (660, 208, 1618, 1412), (710, 200, 1596, 1420), (750, 180, 1570, 1440), (785, 140, 1540, 1470)]), power=2.2)
     core = kit.blob("hair.core", [upper, lower], kit.toon("hair.dark", HAIR_D, hexc("#2c1309")), voxel=.005, soften=4)
     add(core, ["head"], width=.004)
-    tree = tree_of(core)
+    tree, cloth = tree_of(core), tree_of(band)
+    curls, marks, shade, thin = [], [], [], []
+    dice = random.Random(7)
 
-    def on_side(s, y, z, lift):                           # a point of the side view, laid on the hair
-        p = Vector(H(0, y, z))
-        hit = tree.ray_cast(Vector((s * 5, p.y, p.z)), Vector((-s, 0, 0)))[0]
-        x = hit.x if hit else tree.find_nearest(Vector((s * T(110), p.y, p.z)))[0].x
-        return (x + s * T(lift), p.y, p.z)
-
-    def on_front(x, z, lift):
-        hit = tree.ray_cast(Vector((T(x), -5, HZ(z))), Vector((0, 1, 0)))[0]
-        y = hit.y if hit else tree.find_nearest(Vector((T(x), HY(1800), HZ(z))))[0].y
-        return (T(x), y - T(lift), HZ(z))
-
-    def on_back(x, z, lift):
-        hit = tree.ray_cast(Vector((T(x), 5, HZ(z))), Vector((0, -1, 0)))[0]
-        y = hit.y if hit else tree.find_nearest(Vector((T(x), HY(1480), HZ(z))))[0].y
-        return (T(x), y + T(lift), HZ(z))
-
-    curls, marks, thin = [], [], []
-
-    def curl(points, size, out=None, flat=.6, start=.55):
-        """One lock: a flattened tube that fills out and then tapers to a sharp tip. out: which way its face looks."""
-        n, m = 34, 16
+    def curl(points, faces, size, flat=.3, start=.35, belly=.42, strand=True):
+        """One flat lock along `points`, widest at `belly`, ending in a sharp tip. faces: where its broad side looks, along the way."""
+        n, m = 44, 16
         c = [Vector(p) for p in kit.smooth(points, n)]
-        rows, v = [], []
+        looks = [Vector(p) for p in kit.smooth(faces, n)]
+        rows = []
         for i, p in enumerate(c):
             t = i / (n - 1)
             way = (c[min(i + 1, n - 1)] - c[max(i - 1, 0)]).normalized()
-            face = Vector(out) if out else p - Vector(H(0, 1670, min(max(1.582 * 1830 + 612 - p.z * 1830, 330), 640)))
-            u = way.cross(face).normalized()
+            u = way.cross(looks[i]).normalized()
             w = u.cross(way)
-            r = T(size) * (start + (1 - start) * kit.smoothstep(t / .3)) * min(1, (1 - t) / .62) ** .85 + T(.4)
+            full = start + (1 - start) * kit.smoothstep(t / belly) if t < belly else (1 - ((t - belly) / (1 - belly)) ** 1.15)
+            r = T(size) * full + T(.3)
             rows.append([tuple(p + u * r * math.cos(a) + w * r * flat * math.sin(a)) for a in [2 * math.pi * k / m for k in range(m)]])
-            fade = max(0, .22 - t, t - .8) * .06             # one drawn strand along the lock
+            fade = max(0, .25 - t, t - .72) * .05           # one drawn strand along the lock
             for k in range(m):
-                d = ((k / m - .25 - .07) + .5) % 1 - .5
-                v.append(d * 2 * math.pi * r + math.copysign(fade, d))
+                a = 2 * math.pi * k / m
+                d = (math.cos(a) + .25) * r
+                marks.append(d + math.copysign(fade, d) if strand and math.sin(a) > 0 else 1)
+                shade.append(max(-math.cos(a) - .62 + .5 * max(0, t - .5), .16 - t) if math.sin(a) > -.01 else 1)     # dark along one edge and at the root
+                thin.append(min(1, .25 + .75 * full))
         curls.append(kit.rings(rows))
-        marks.extend(v)
-        thin.extend([min(1, .15 + size * min(1, (1 - i / (n - 1)) / .62) / 26) for i in range(n) for _ in range(m)])      # finer ink at the tip
-    AHEAD = (0, -1, .1)
 
-    # The back of the head, lowest layer first.
-    for s in (1, -1):
-        for pts, size in (([(95, 715, 4), (92, 760, 10), (62, 788, 12), (38, 776, 12)], 32),
-                          ([(60, 605, 6), (30, 665, 14), (42, 735, 16), (84, 752, 14), (96, 730, 12)], 42),
-                          ([(140, 600, 10), (108, 655, 20), (128, 715, 22), (168, 716, 18), (176, 694, 14)], 42),
-                          ([(50, 390, 8), (22, 440, 16), (44, 490, 18), (84, 488, 16), (92, 468, 14)], 42),
-                          ([(140, 330, 10), (156, 400, 20), (124, 458, 24), (78, 446, 22), (74, 424, 20)], 46),
-                          ([(-50, 215, 8), (0, 250, 18), (34, 310, 24), (8, 356, 26), (-30, 340, 24)], 50),
-                          ([(10, 200, 6), (72, 235, 18), (112, 305, 26), (88, 368, 30), (36, 366, 28), (28, 342, 26)], 50)):
-            k = 1 if s > 0 else 1.06
-            curl([on_back(s * x * k, z + (0 if s > 0 else 9), l) for x, z, l in pts], size)
-    # The sides, drawn from the side view as (depth, height, lift).
-    sides = [
-        ([(1500, 735, 4), (1470, 775, 10), (1432, 790, 10), (1412, 772, 8)], 30),
-        ([(1570, 700, 6), (1536, 745, 14), (1548, 788, 16), (1580, 786, 14)], 32),
-        ([(1490, 600, 6), (1438, 645, 14), (1434, 705, 16), (1474, 730, 16), (1498, 712, 14)], 40),
-        ([(1575, 600, 12), (1510, 640, 24), (1500, 700, 28), (1545, 728, 28), (1572, 706, 26)], 42),
-        ([(1625, 606, 14), (1580, 640, 30), (1582, 690, 36), (1624, 706, 34), (1650, 682, 28)], 34),
-        ([(1500, 385, 6), (1440, 415, 14), (1420, 465, 16), (1452, 505, 16), (1484, 492, 14)], 42),
-        ([(1610, 385, 12), (1530, 405, 24), (1495, 455, 28), (1532, 496, 28), (1566, 478, 26)], 46),
-        ([(1650, 300, 10), (1560, 320, 22), (1470, 350, 26), (1412, 392, 24), (1375, 372, 18), (1382, 338, 14)], 46),
-        ([(1735, 385, 14), (1650, 400, 34), (1592, 442, 42), (1622, 488, 44), (1666, 470, 40)], 48),
-        ([(1720, 225, 8), (1620, 245, 20), (1530, 268, 24), (1465, 278, 22), (1440, 245, 14), (1466, 208, 8)], 48),
-        ([(1790, 330, 14), (1742, 352, 34), (1700, 400, 44), (1662, 440, 44), (1668, 484, 36)], 38),
-        ([(1822, 238, 12), (1800, 310, 34), (1748, 346, 46), (1690, 326, 48), (1664, 282, 44)], 46),
-    ]
-    dice = random.Random(4)
-    for s in (1, -1):
-        for pts, size in sides:
-            dy, dz, k = (0, 0, 1) if s < 0 else (dice.uniform(-12, 12), dice.uniform(-9, 9), dice.uniform(.94, 1.06))
-            curl([on_side(s, y + dy, z + dz, l) for y, z, l in pts], size * k * 1.12)
-    # Hooks that break the outline from the front: (sideways, height, depth).
-    for s, pts, size in (
-            (-1, ((150, 268, 1700), (205, 262, 1690), (240, 240, 1680), (238, 206, 1680)), 34),
-            (-1, ((165, 345, 1700), (235, 345, 1690), (284, 322, 1680), (280, 284, 1680)), 38),
-            (-1, ((170, 410, 1690), (255, 414, 1670), (312, 392, 1660), (322, 346, 1660)), 46),
-            (-1, ((180, 470, 1610), (260, 486, 1600), (314, 468, 1590), (324, 430, 1590)), 38),
-            (-1, ((180, 620, 1570), (245, 650, 1560), (288, 636, 1550), (292, 602, 1550)), 38),
-            (-1, ((165, 690, 1550), (215, 728, 1540), (246, 730, 1530), (262, 712, 1530)), 30),
-            (1, ((175, 370, 1700), (245, 376, 1690), (272, 406, 1680), (256, 440, 1680)), 40),
-            (1, ((180, 465, 1620), (240, 486, 1610), (272, 470, 1600), (270, 436, 1600)), 36),
-            (1, ((180, 622, 1570), (232, 652, 1560), (264, 638, 1550), (264, 604, 1550)), 36),
-            (1, ((165, 692, 1550), (210, 726, 1540), (238, 728, 1530), (250, 708, 1530)), 28)):
-        back = (70, 0, -56, -50)                         # they sweep backward, so that the side view reads as curls too
-        curl([H(s * x, y + b, z) for (x, z, y), b in zip(pts, back)], size * 1.15, (s * .7, -1, .1), .7, .8)
-    # The crown: two loose hooks and a wave to the back.
-    curl([H(*p) for p in ((10, 1850, 200), (0, 1770, 182), (-8, 1680, 180), (-5, 1590, 206), (0, 1530, 222), (0, 1500, 200), (0, 1520, 172))], 56, (0, 0, 1), .6)
-    curl([H(*p) for p in ((-88, 1830, 250), (-126, 1800, 210), (-124, 1755, 168), (-98, 1710, 142), (-62, 1680, 138))], 38, (-.6, -1, .1), .9, .9)
-    curl([H(*p) for p in ((58, 1850, 228), (80, 1840, 188), (74, 1815, 150), (50, 1785, 124), (10, 1760, 119))], 36, (.5, -1, .1), .9, .9)
-    # The two arches over the forehead, parted a little to his left.
-    curl([H(*p) for p in ((44, 1880, 298), (66, 1892, 252), (50, 1900, 206), (2, 1898, 186), (-52, 1890, 206), (-92, 1876, 262), (-100, 1856, 322), (-70, 1880, 372))], 44, AHEAD, 1.7, .3)
-    curl([H(*p) for p in ((46, 1880, 298), (74, 1886, 255), (118, 1868, 228), (165, 1838, 248), (192, 1805, 300), (222, 1780, 334), (254, 1770, 318), (246, 1770, 276))], 45, AHEAD, 1.6, .3)
+    def lock(mid, pole, tip, size, turn, reach, lift=20, stand=.75, hook=165, bow=0.0, over=True):
+        """A lock on the volume: from near `pole` over the surface to `tip`, then a hook out of it. turn: 1 / -1, the side it hooks to."""
+        mid, a, b = Vector(mid), Vector(pole) - Vector(mid), Vector(tip) - Vector(mid)
+        a.normalize(); b.normalize()
+        axis, angle = a.cross(b).normalized(), a.angle(b)
+        first = max(.05, angle - reach)
 
-    locks = kit.mesh("hair", join(curls), kit.toon("hair", HAIR, hexc("#5d2b12"), line=.0008))
-    locks.data.attributes.new("line", "FLOAT", "POINT").data.foreach_set("value", marks)
+        def at(ang, rise, slip=0.0):
+            d = Quaternion(axis, ang) @ a
+            d = (d + axis * slip).normalized()
+            hit = tree.ray_cast(mid + d, -d)
+            wrap = over and cloth.ray_cast(mid + d, -d)[0]   # the big locks hang over the cloth, never through it
+            r = max((hit[0] - mid).length, (wrap - mid).length if wrap else 0)
+            return mid + d * (r + T(rise)), (d + hit[1]).normalized()
+        pts, looks = [], []
+        for i in range(6):
+            t = i / 5
+            p, normal = at(first + (angle - first) * t, -6 + (lift + 6) * t ** .8, turn * bow * math.sin(math.pi * t))
+            pts.append(p); looks.append(normal)
+        d = (pts[-1] - pts[-2]).normalized()
+        n = (normal - normal.dot(d) * d).normalized()
+        side = d.cross(n) * turn
+        c = (n * stand + side).normalized()                  # partly out, partly sideways: a hook from the front and from the side alike
+        look = (n - side * stand).normalized()
+        p, r = pts[-1], T(size) * 1.45
+        steps = 9
+        for i in range(1, steps + 1):
+            k = math.radians(hook) * (i - .5) / steps
+            p = p + (d * math.cos(k) + c * math.sin(k)) * r * (1.25 - .65 * i / steps) * math.radians(hook) / steps
+            pts.append(p); looks.append(looks[5].lerp(look, min(1, i / 4)))
+        curl([tuple(p) for p in pts], [tuple(q) for q in looks], size, belly=.4)
+
+    def scatter(count, gap, ok, mid):                       # evenly loose spots on the volume, `gap` apart
+        spots = []
+        for _ in range(count):
+            d = Vector((dice.gauss(0, 1), dice.gauss(0, 1), dice.gauss(0, 1))).normalized()
+            p = tree.ray_cast(Vector(mid) + d, -d)[0]
+            x, s, z = p.x * 1830, 1677 - (p.y - .0267) * 1830, 612 - (p.z - 1.582) * 1830
+            if ok(abs(x), s, z) and all((p - q).length > T(gap(z)) for q, *_ in spots):
+                spots.append((p, x, s, z))
+        return spots
+
+    def way(x, s):                                          # the broad side of a hook looks to the front on the front half, to the back on the back half
+        if s < 1500 and abs(x) < 120:
+            return dice.choice((1, -1))
+        return -1 if (x > 0) == (s > 1510) else 1
+
+    # Nape: small locks below the cloth, hanging straight down.
+    mid = H(0, 1520, 640)
+    for p, x, s, z in sorted(scatter(3000, lambda z: 50, lambda x, s, z: 625 < z < 775 and s < 1612, mid), key=lambda q: -q[3]):
+        calm = abs(x) < 75 and s < 1500                     # flat under the tails of the knot
+        lock(mid, Vector(mid) + Vector((x / 1830 * .3, 0, 1)), p, dice.uniform(22, 32) + 8 * calm, way(x, s), .75, 8 if calm else 18, .9, 75 if calm else dice.uniform(140, 190), .12, False)
+    # The big volume, from its lower edge up to the parting.
+    mid, pole = H(0, 1660, 400), H(34, 1840, 170)
+
+    def free(x, s, z):
+        edge = 375 + (1800 - s) * .42                       # upper edge of the cloth
+        return z < min(edge, 500) + 15 and s < 1792 - 110 * kit.smoothstep((z - 260) / 110) and not (x < 70 and s < 1500 and z > 430) and (s < 1770 or x > 90)
+    big = scatter(5000, lambda z: 74 - 18 * kit.smoothstep((z - 250) / 200), free, mid)
+    for p, x, s, z in sorted(big, key=lambda q: -(q[0] - Vector(pole)).length):
+        size = 43 - 12 * kit.smoothstep((z - 250) / 200) + dice.choice((-12, -5, 2, 8))
+        lock(mid, pole, p, size, way(x, s), .62, 34 if s > 1560 and z > 380 else 24, .45 if z < 260 and s > 1700 else 1, dice.uniform(150, 195), .14)
+    # Two loose hooks on the crown.
+    curl([H(*p) for p in ((-40, 1770, 215), (-84, 1760, 206), (-126, 1740, 176), (-128, 1710, 136), (-104, 1686, 112), (-66, 1670, 106))], [(-1, -1, .2)] * 6, 32)
+    curl([H(*p) for p in ((6, 1850, 205), (54, 1850, 190), (84, 1836, 152), (76, 1808, 112), (46, 1780, 90), (4, 1756, 88))], [(-.6, -1, .3), (-1, -1, .1), (-1, -1, 0)], 32)
+    # The two arches over the forehead, parted a little to his left: they rise from the parting, roll over and end in a point.
+    AHEAD = (0, -1, .15)
+    for pts, looks, size in (
+            (((52, 1868, 292), (74, 1884, 246), (56, 1896, 200), (4, 1898, 180), (-52, 1890, 200), (-92, 1888, 252), (-118, 1880, 306), (-162, 1846, 346), (-208, 1800, 346), (-232, 1766, 306)), (AHEAD, (-.2, -1, .6), (-1, -1, .5), (-1, -.7, 0)), 50),
+            (((50, 1868, 292), (84, 1880, 246), (128, 1862, 222), (172, 1832, 246), (196, 1812, 300), (226, 1792, 334), (262, 1776, 322), (264, 1768, 284)), (AHEAD, (.4, -1, .6), (1, -1, .3), (1, -.7, 0)), 47),
+            (((36, 1862, 292), (34, 1878, 256), (0, 1886, 232), (-44, 1882, 246), (-72, 1872, 290), (-74, 1868, 336)), (AHEAD, (0, -1, .4), (-.3, -1, 0)), 30)):
+        curl([H(*p) for p in pts], looks, size, start=.3, belly=.45, flat=.4)
+
+    locks = kit.mesh("hair", join(curls), kit.toon("hair", HAIR, hexc("#5d2b12"), line=.0007, shadow=True))
+    for name, values in (("line", marks), ("shadow", shade)):
+        locks.data.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", values)
     locks.visible_shadow = False                          # curls shading each other would only make noise
-    add(locks, ["head"], width=.0036)
+    add(locks, ["head"], width=.0034)
     g = locks.vertex_groups.new(name="ink")
     for i, w in enumerate(thin):
         g.add([i], w, "REPLACE")

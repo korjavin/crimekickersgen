@@ -22,10 +22,10 @@ h = windman.build()
 spin = windman.hold(h)
 M = mocap.Move("104_19")
 print("LENGTH", M.length)
-END, CUT, FROM = 144, 73, 1.0
+END, CUT, FROM = 144, 73, 1.75                      # both views use the steady stretch of the walk, before he slows down
 cam = kit.camera((0, -7, 1.3), (0, 0, 1), lens=42)
 for f in range(1, END + 1):
-    aims, root = M.at(h, FROM + (f - 1) / 24, .2)
+    aims, root = M.at(h, FROM + (f - 1) % (CUT - 1) / 24, .2)
     h.pose(f, windman.carry(h, aims), root)
     h.rig.location, h.rig.rotation_euler.z = (-3.4, 0, 0), math.radians(90)
     x = -3.4 - root[1]
