@@ -29,7 +29,7 @@ for f in frames:
         q, r = WALK.at(h, 1.1 + f / 24 * .8, .15)
         h.pose(f, primm.clear(h, q) if h is b else q, Vector((r.x, 0, r.z)))
         key(h.rig, f, location=(side * apart, 0, 0), rotation_euler=(0, 0, side * .45))
-    shot(cam, f, lerp((-.5, -6.2, 1.5), (.3, -5.9, 1.5), f / STOP), (0, 0, 1.5), 34)
+    shot(cam, f, lerp((-.4, -6.2, 1.5), (.2, -4.5, 1.05), ease(f, 26, 84)), lerp((0, 0, 1.5), (0, 0, .95), ease(f, 26, 84)), 34)
     spots.append((f, one, a.rig.location.copy(), b.rig.location.copy(), cam.location.copy()))
 primm.coat(b, frames[0], frames[-1])
 two = fx.Twin(a, b)
