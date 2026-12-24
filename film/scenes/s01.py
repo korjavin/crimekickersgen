@@ -57,7 +57,7 @@ def dad_at(f, now):
         a["head"] = Zt(.05 + .55 * ease(f, 80, 92)) @ X(.02 + .16 * nod)
     elif now == "hers":
         dad.bend["beret"] = Quaternion()
-        d = ease(f, C["hers"] - 8, C["hers"] + 26) * (1 - .25 * ease(f, C["hers"] + 86, C["hers"] + 110))
+        d = ease(f, C["hers"] - 24, C["hers"] + 22) * (1 - .25 * ease(f, C["hers"] + 86, C["hers"] + 110))
         r = Vector((0, .16, -.10)) * d
         a.update(motion.planted(dad, r))
         a["hips"], a["spine"], a["chest"], a["neck"], a["head"] = X(.30 * d), X(.60 * d), X(.80 * d), X(.62 * d), X(.34 * d)
@@ -142,6 +142,8 @@ for f, h in ((48, dad), (78, girl), (112, dad), (C["hers"] + 24, girl), (C["hers
     motion.blink(h.face, f)
 for f, happy in ((1, 0), (68, 0), (80, .8), (C["hers"] + 10, .5), (C["hers"] + 40, 1), (C["fridge"], 1), (C["fridge"] + 28, .3), (C["fridge"] + 98, .3), (C["fridge"] + 110, 1)):
     girl.face.set(f, happy=happy)
+for f, laugh in ((1, 0), (C["hers"] + 40, 0), (C["hers"] + 54, .7), (C["hers"] + 100, .7), (C["fridge"], .2), (C["fridge"] + 22, 0), (C["fridge"] + 98, 0), (C["fridge"] + 112, .8)):
+    girl.face.set(f, laughing=laugh)
 for f, tender in ((1, 0), (84, 0), (94, 1), (C["stop"], 1)):
     dad.face.set(f, tender=tender)
 for f, right in ((1, .0), (8, .6), (70, .6), (80, 0)):
