@@ -22,9 +22,10 @@ knight, blob, dad, wind = primm.build(), phoboman.build(), tiebi.build(), windma
 things.wear(dad, things.badge(), .085, 1.36)
 torch = things.give(dad, things.flashlight(), "L", "torch")
 cam = kit.camera((0, -1, 1.3), (0, 2, 1.2))
-C = dict(warm=1, carry=136, door=224, lock=340, open=432, stop=496)
+C = dict(warm=1, carry=136, door=224, lock=340, open=432, stop=546)
 GUST, ICE = 72, 112                                                     # the cold air comes, he is stiff
 SHRINK = C["door"] + 84
+THAW = C["open"] + 46                                                    # the door is open: he gets warm again
 TURN = C["open"] + 8                                                    # the lock gives way
 first, last = map(int, want[0].split("-")) if want and "-" in want[0] else (1, C["stop"])
 frames = sorted({*map(int, want), ICE}) if want and "-" not in want[0] else sorted({ICE, *range(max(1, first - 12), last + 1)})
@@ -138,11 +139,11 @@ HOLD = Matrix.Translation((-.30, -.36, .93)) @ Matrix.Rotation(R(-24), 4, "Z") @
 
 
 def blob_at(f, now):
-    t = min(f, ICE)
+    t = min(f, ICE) + max(0, f - THAW - 18)
     a = motion.idle(blob, t, t / 24, 0)
     r = Vector((0, 0, 0))
     bob = .05 * math.sin(t * .22) * (1 - ease(t, GUST, GUST + 10))
-    a["chest"] = X(-.06 - .06 * ease(t, GUST, GUST + 14)) @ Yt(bob)
+    a["chest"] = X(-.06 - .06 * ease(t, GUST, GUST + 14)) @ Yt(bob + .07 * math.sin(f * .9) * ease(f, THAW + 14, THAW + 20) * (1 - ease(f, THAW + 34, THAW + 46)))          # shakes the ice off
     a["head"] = Yt(-bob) @ Zt(.35 * math.sin(t * .055) * (1 - ease(t, GUST - 12, GUST + 4))) @ X(-.10 - .14 * ease(t, GUST, GUST + 12))
     for sd, k in ((1, "L"), (-1, "R")):
         hands.shape(blob, k, open=.8)
@@ -246,7 +247,7 @@ for f in frames:
             D = at(spot, turn) @ Matrix.Diagonal((size, size, size, 1)) @ M["hand.L"]
         mouth = at(spot, turn) @ (M["head"] @ h.rest["head"].inverted()) @ Vector((0, -.17, 1.63 if k != "blob" else 1.4))
         if k == "blob":
-            hot.at(f, (1 - ease(f, GUST, GUST + 12)) * (now == "warm"), at(spot, turn) @ Vector((0, 0, 1.42)))
+            hot.at(f, (1 - ease(f, GUST, GUST + 12)) * (now == "warm") + ease(f, THAW, THAW + 10), at(spot, turn) @ Vector((0, 0, 1.42)))
         else:
             n = ("knight", "dad", "wind").index(k)
             fog = now != "lock" and size > .9 and (f + 13 * n) % 40 < 12
@@ -254,8 +255,8 @@ for f in frames:
     # Light: his warmth goes out with a flicker; the flashlight is lit while Marcel leads.
     lit = 1 - ease(f, GUST + 2, GUST + 20)
     lit *= 1 - .5 * (GUST + 4 < f < GUST + 7 or GUST + 10 < f < GUST + 12)
-    key(warm, f, location=(0, 1.75 - .62, 1.35))
-    key(lamp, f, energy=130 * lit * (now == "warm"))
+    key(warm, f, location=(0, 1.75 - .62, 1.35) if now != "open" else (1.25, 3.80, 1.35))
+    key(lamp, f, energy=130 * lit * (now == "warm") + 90 * ease(f, THAW + 6, THAW + 26))
     for o in torch.children_recursive:
         key(o, f, hide_render=hide)
     gust.at(f, ease(f, GUST - 8, GUST) * (1 - ease(f, ICE - 6, ICE + 10)))
@@ -284,12 +285,14 @@ for n, e in zip(parts_, [*C.values()][1:]):                               # the 
         primm.coat(knight, mine[0], mine[-1])
 ice = fx.Frost(blob, "R", ICE)
 for f in frames:
-    ice.at(f, ease(f, GUST + 4, ICE))
+    ice.at(f, ease(f, GUST + 4, ICE) * (1 - ease(f, THAW, THAW + 30)))
 
 # Faces.
 blob.face.set(1, happy=1, surprised=0)
 blob.face.set(GUST - 2, happy=1, surprised=0)
 blob.face.set(GUST + 8, happy=0, surprised=1)
+blob.face.set(THAW + 20, happy=0, surprised=1)
+blob.face.set(THAW + 36, happy=1, surprised=0)
 for f, k in ((1, dict(tender=.6, scared=0)), (GUST, dict(tender=.6, scared=0)), (GUST + 18, dict(tender=0, scared=1)), (C["carry"], dict(scared=.45)), (C["door"], dict(scared=.35)), (SHRINK - 24, dict(scared=.35)), (SHRINK - 10, dict(scared=1)), (C["lock"], dict(scared=.3, tender=0)), (C["lock"] + 20, dict(scared=0, tender=.5))):
     dad.face.set(f, **k)
 for f in (40, 126, 170, 208, C["door"] + 40, C["lock"] + 26):
@@ -299,7 +302,7 @@ for f, e, up in ((1, .4, .8), (GUST, .4, .8), (GUST + 20, 0, 0), (GUST + 24, 0, 
 for f, down, e in ((1, 0, 0), (C["door"] + 26, 0, 0), (C["door"] + 40, 1, .7), (C["lock"], 0, 0), (C["open"], 1, .4), (TURN + 14, 0, .2)):
     knight.face.set(f, down=down, e=e)
 sounds = [("board/music/team", 1, .30), ("board/fx/bubble", 1, .5, GUST), ("board/fx/wind", GUST - 12, .7), ("board/fx/freeze", GUST + 4, .9), ("board/05c_0", C["carry"] - 27, 1.0),
-          ("board/05d_0", C["door"] + 44, 1.0), ("board/fx/shrink", SHRINK - 3, .6), ("board/fx/lock", 420, .8), ("fx/gate", TURN - 4, .8), ("board/fx/lid", TURN, .5)]
+          ("board/05d_0", C["door"] + 44, 1.0), ("board/fx/shrink", SHRINK - 3, .6), ("board/fx/lock", 420, .8), ("fx/gate", TURN - 4, .8), ("board/fx/lid", TURN, .5), ("fx/thaw", THAW, .8), ("board/fx/bubble", THAW + 26, .5)]
 steps(sounds, WALK, C["carry"], C["door"], 1.75, .68, "fx/step", .8)
 steps(sounds, WALK, C["carry"], C["door"], 2.3, .68, "fx/step", .5)
 sounds += [("fx/step", C["lock"] + n, .18) for n in (42, 50, 58, 66)]
