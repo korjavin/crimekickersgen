@@ -1,6 +1,7 @@
 """Scene 8 in the wrecked cafe: blender -b --python scenes/s08_cafe.py -- <out dir> <flee|back> [half] [first-last | frame frame ...]
 flee: Primm slips under the steel hand and out through the bare wall (08a begins here).
-back (08b-08d): he comes back through the same wall and stands in front of his friends; the steel hand has him, his blue dies; sticker, box, lid."""
+back (08b-08d): he comes back through the same wall and stands in front of his friends; the steel hand has him, his blue dies; sticker, box, lid;
+the robot carries the box out of the door, Windman runs after him and stops in the doorway (scene 9 goes on there)."""
 import json, math, sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import bpy
 import fx, hands, kit, mocap, motion, things
 from heroes import phoboman, primm, rtv02, tiebi, windman
 from mathutils import Matrix, Quaternion, Vector
+from s09_common import Stroll
 from s07_people import X, Yt, Zt, look, moods, where
 from scene import ease, jumps, key, lerp, render, shot, steps
 from sets import cafe
@@ -26,7 +28,7 @@ cam, sun = kit.camera((.1, -2.35, 1.3), (.1, 1, 1.2), 36), kit.sun(cafe.SUN, 3)
 R = math.radians
 RUN, WALK = mocap.Move("16_35"), mocap.Move("104_19")
 GAIT = rtv02.Gait(robot, WALK)
-C = dict(guard=1, steel=119, stick=231, box=273, stop=405) if BACK else dict(flee=1, stop=64)
+C = dict(guard=1, steel=119, stick=231, box=273, carry=405, stop=561) if BACK else dict(flee=1, stop=64)
 first, last = map(int, want[0].split("-")) if want and "-" in want[0] else (1, C["stop"])
 stills = sorted(map(int, want)) if want and "-" not in want[0] else None
 frames = range(1, C["stop"] + 1)                                          # always all: the coat swings from frame to frame
@@ -324,10 +326,56 @@ def box(f):
     crowd(f, "box")
 
 
-ACT = dict(flee=flee, guard=guard, steel=steel, stick=stick, box=box)
+CHAIR = place["chairs"][1].location.copy()
+START, LEAVE = Vector((1.72, .35, 0)), 22                                     # he has lifted the box and walks
+OUT = (Vector((1.98, 6.2, 0)) - START).normalized()
+CHASE = Stroll(wind, (-.75, .55, 0), (1.62, 1.95, 0), C.get("carry", 0) + 42, 1.25) if BACK else None
+
+
+def carry(f):
+    """He takes the box in both arms like a parcel and walks out into the night."""
+    t = f - C["carry"]
+    a, r = GAIT.at(.6 + max(t - LEAVE, 0) / 24 * .9)
+    y0 = GAIT.at(.6)[1].y
+    go = ease(t, LEAVE - 3, LEAVE + 8)
+    up = ease(t, 0, LEAVE - 4)
+    spot, turn = START + OUT * (y0 - r.y), math.atan2(OUT.x, -OUT.y)
+    a, r = motion.mix(robot, (dict(robot.hang), Vector()), (a, Vector((r.x, 0, r.z))), go)
+    W = where(spot, turn)
+    hold = Vector((0, -.86, .42 + .36 * up + r.z))
+    key(crate, f, location=W @ hold, rotation_euler=(0, 0, turn))
+    key(crate["lid"], f, rotation_euler=(0, 0, 0))
+    a["spine"] = X(.10 * (1 - up)) @ (a["spine"] if isinstance(a.get("spine"), Quaternion) else Quaternion())
+    for sd, k in ((1, "L"), (-1, "R")):
+        rtv02.grip(robot, k, -.2)
+        a = motion.touch(robot, f, a, r, k, hold + Vector((sd * .60, .12, .34)), 1, (-sd * .05, -1, -.1), (sd, .5, -.5))
+    a["head"] = Quaternion()
+    put(robot, f, a, r, spot, turn)
+    M, WP = put(lad, f, primm.clear(lad, motion.idle(lad, f, 0)), Vector(), GONE, 0)
+    lay_swords(f, M, WP)
+    see = FACE[robot]
+    a, r, spot, turn = CHASE.at(f)
+    turn += (R(170) - turn) * ease(f, CHASE.b - 12, CHASE.b + 4)
+    W = where(spot, turn)
+    a = look(wind, a, r, W, see, chest=.15)
+    reach_ = ease(f, CHASE.b - 14, CHASE.b) * (1 - ease(f, CHASE.b + 22, CHASE.b + 44))
+    hands.shape(wind, "R", open=reach_)
+    a = motion.touch(wind, f, a, r, "R", (-.16, -.62, 1.34), reach_, (0, -1, .15), (-1, .3, -.6), palm=(0, -.3, -1))
+    put(wind, f, a, r, spot, turn)
+    for h, spot, turn, size in ((pho, Vector((-1.35, .95, 0)), R(68), 1), (dad, Vector((-1.15, 1.70, 0)), R(80), .62)):
+        W = where(spot, turn, size)
+        a = motion.idle(h, f, f / 24)
+        a["chest"] = X(.05 + .015 * math.sin(f * .12))
+        put(h, f, look(h, a, Vector(), W, see, chest=.2), Vector(), spot, turn, size)
+
+
+ACT = dict(flee=flee, guard=guard, steel=steel, stick=stick, box=box, carry=carry)
 for f in frames:
     now = cut(f)
-    key(crate, f, location=BOX if now == "box" else GONE)
+    for d, open_ in zip(place["doors"], (-1.75, 1.9)):
+        key(d, f, rotation_euler=(0, 0, open_ if now == "carry" else 0))
+    key(place["chairs"][1], f, location=(.62, 2.02, .21) if now == "carry" else CHAIR)     # not in the way out
+    key(crate, f, location=BOX if now == "box" else GONE, rotation_euler=(0, 0, 0))
     if now == "flee":
         flee(f)
     else:
@@ -339,7 +387,8 @@ for f in frames:
         "guard": lambda: (lerp((.05, -3.55, 1.35), (.05, -3.10, 1.35), u), (-.10, 1, 1.00), 32),
         "steel": lambda: (lerp((.18, -1.62, 1.50), (.10, -1.42, 1.48), u), lerp((.34, .5, 1.47), (.22, .5, 1.47), u), 31),
         "stick": lambda: (lerp((.05, -1.25, 1.45), (.05, -1.12, 1.45), u), (.10, .42, 1.42), 38),
-        "box": lambda: (lerp((-.05, -3.35, 1.40), (-.05, -3.10, 1.36), u), (.15, 1, .98), 32)}[now]()
+        "box": lambda: (lerp((-.05, -3.35, 1.40), (-.05, -3.10, 1.36), u), (.15, 1, .98), 32),
+        "carry": lambda: (lerp((-1.25, -2.75, 1.45), (-.75, -2.35, 1.45), u), lerp((.62, 1, 1.12), (.80, 1, 1.12), u), 30)}[now]()
     shot(cam, f, eye, aim, lens)
     way = {"steel": (.30, .80, -.60), "stick": (.30, .80, -.55), "box": (.35, .75, -.70)}.get(now, cafe.SUN)
     key(sun, f, rotation_euler=Vector(way).to_track_quat("-Z", "Y").to_euler())
@@ -371,6 +420,8 @@ if BACK:
     for f in range(SAY, SAY + 27, 3):
         rtv02.scan(robot, f, glow=.35 + .65 * ((f - SAY) // 3 % 2))
     rtv02.scan(robot, SAY + 30, glow=.7)
+    WALKS = C["carry"] + LEAVE
+    wind.face.set(C["carry"], o=.7), wind.face.set(CHASE.b + 20, o=.7), wind.face.set(CHASE.b + 40, o=.1)
 else:
     lad.face.set(1, e=.5), dad.face.set(1, scared=1), wind.face.set(1, o=.6), pho.face.set(1, calm=1, afraid=1)
     rtv02.scan(robot, 1, glow=1, spot=0)
@@ -400,8 +451,11 @@ if BACK:
     T = C["steel"]
     sounds = [("board/music/betrayal", 1, .34), ("board/fx/phase", 1, 1.0), ("fx/heavy", 6, .45), ("board/08b_0", 34, 1.0), ("board/fx/clang", HOLD - 3, .8), ("fx/swords", HOLD + 17, .7),
               ("board/fx/phase", T + TRY[0], .9), ("board/fx/phase", T + TRY[1], .6), ("board/fx/phase", T + TRY[2], .35, T + 84), ("board/08c_0", T + 82, 1.0),
-              ("board/fx/slap", C["stick"] + 13, .9), ("board/fx/lid", C["box"] + SHUT - 2, 1.0), ("board/fx/lock", C["box"] + SHUT + 6, .35), ("board/08d_0", SAY, 1.0)]
+              ("board/fx/slap", C["stick"] + 13, .9), ("board/fx/lid", C["box"] + SHUT - 2, 1.0), ("board/fx/lock", C["box"] + SHUT + 6, .35), ("board/08d_0", SAY, 1.0),
+              ("board/08e_0", C["carry"] + 40, 1.0), ("fx/creak", C["carry"] + 4, .4)]
+    steps(sounds, WALK, WALKS, C["stop"] - 20, .6, .9, "fx/heavy", .5)
+    steps(sounds, CHASE.move, CHASE.a, CHASE.b - 4, CHASE.t0, 1.25, "fx/step", .5)
 else:
     sounds = [("board/music/betrayal", 1, .34), ("board/fx/crash", 1, .7), ("fx/heavy", 6, .45), ("fx/heavy", 18, .45), ("board/fx/phase", 30, 1.0)]
-jumps(cam, cam.data, lad.rig, robot.rig, dad.rig, wind.rig, pho.rig, sun)
+jumps(*place["doors"], place["chairs"][1], cam, cam.data, lad.rig, robot.rig, dad.rig, wind.rig, pho.rig, sun)
 render(out, C["stop"], sounds, want)
