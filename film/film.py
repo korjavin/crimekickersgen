@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the whole film and joins it: film.py <work dir> <out dir> [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05
+"""Renders the whole film and joins it: film.py <work dir> <out dir> [two] [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05; with "two" film two
 Goes on where it stopped: a part with all frames is not rendered again, nor a scene whose clip is newer than its parts' code. Frames of a full-size scene are deleted
 once its clip is made (a scene takes gigabytes). When every scene has a clip, they are brought to equal loudness and joined to film.mp4 (film_half.mp4)."""
 import json, re, shutil, subprocess, sys, threading, time
@@ -27,6 +27,8 @@ SCENES = {                                                                # scen
     "15": ["s15_dad"],
     "16": ["s16_front"],
     "17": ["s17_dinner table", "s17_scrap", "s17_ocean", "s17_hall", "s17_dinner phone", "s17_card"],
+}
+TWO = {                                                                   # film two, in the same way; scenes join the list as they are built
 }
 
 
@@ -66,10 +68,10 @@ def loudness(clip):
 
 def main():
     work, out, *rest = sys.argv[1:]
-    work, out, half = Path(work).resolve(), Path(out).resolve(), "half" in rest
-    wanted = [a for a in rest if a != "half"] or list(SCENES)
+    work, out, half, scenes = Path(work).resolve(), Path(out).resolve(), "half" in rest, TWO if "two" in rest else SCENES
+    wanted = [a for a in rest if a not in ("half", "two")] or list(scenes)
     name = lambda n: out / f"s{n}_{'half' if half else 'full'}.mp4"
-    code = lambda n: max((FILM / "scenes" / (p.split()[0] + ".py")).stat().st_mtime for p in SCENES[n])
+    code = lambda n: max((FILM / "scenes" / (p.split()[0] + ".py")).stat().st_mtime for p in scenes[n])
     todo = [n for n in wanted if not (name(n).exists() and name(n).stat().st_mtime > code(n))]
     if "01" in todo:
         for who in ("cook", "robot"):                                      # the pictures on the television
@@ -79,7 +81,7 @@ def main():
                 (work / "advert" / f"{who}.done").touch()
     bad = []
     with ThreadPoolExecutor(3) as pool:
-        waiting = {n: [pool.submit(part, (n, i, p, work, half)) for i, p in enumerate(SCENES[n], 1)] for n in todo}
+        waiting = {n: [pool.submit(part, (n, i, p, work, half)) for i, p in enumerate(scenes[n], 1)] for n in todo}
         for n, parts in waiting.items():
             failed = [p for p in (x.result() for x in parts) if p]
             if failed:
@@ -91,7 +93,7 @@ def main():
                 shutil.rmtree(work / n)
     if bad:
         sys.exit("not rendered: " + ", ".join(bad))
-    clips = [name(n) for n in SCENES]
+    clips = [name(n) for n in scenes]
     if not all(c.exists() for c in clips):
         return
     chain, cmd = [], ["ffmpeg", "-v", "error", "-y"]

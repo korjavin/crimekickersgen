@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Subtitles for the joined film: subtitles.py <out dir of film.py> <out.srt>      Needs numpy: run it with Blender's own python.
+"""Subtitles for the joined film: subtitles.py <out dir of film.py> <out.srt> [two]      Needs numpy: run it with Blender's own python.
 The words and the time of every letter come from voice.py. Where a line sounds is found by listening for its recording in film.mp4, inside the scene that uses it."""
 import json, re, subprocess, sys
 from pathlib import Path
 
 import numpy as np
 
-from film import FILM, SCENES
+from film import FILM, SCENES, TWO
 
 R = 16000
 LINE, LEAST, REST = 42, 1.2, .35                                           # letters in a row; seconds a subtitle stays at least, and after the last word
@@ -64,7 +64,7 @@ def rows(text):
 def main():
     out, srt = Path(sys.argv[1]), Path(sys.argv[2])
     film, start, said, used = load(out / "film.mp4"), 0, [], set()
-    for n, parts in SCENES.items():
+    for n, parts in (TWO if "two" in sys.argv else SCENES).items():
         clip = out / f"s{n}_full.mp4"
         long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)], capture_output=True, text=True, check=True).stdout)
         code = [(FILM / "scenes" / f"{p}.py").read_text() for p in sorted({p.split()[0] for p in parts})]
@@ -81,7 +81,7 @@ def main():
                 used.add(name)
                 said += [(start + at + a, start + at + b, t) for a, b, t in cues(letters)]
         start += long
-    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if f"board/{p.stem}" not in used))
+    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if f"board/{p.stem}" not in used and p.stem.startswith("2") == ("two" in sys.argv)))
     said.sort()
     stamp = lambda t: "{:02d}:{:02d}:{:02d},{:03d}".format(*(lambda m: (m // 3600000, m // 60000 % 60, m // 1000 % 60, m % 1000))(round(t * 1000)))
     text = []
