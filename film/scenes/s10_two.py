@@ -198,13 +198,40 @@ for f in frames:
 place["door"].rotation_euler.z = 0
 for l in place["doors"]:
     l.rotation_euler.z = 0
-for a, b in ((1, C["fall"] - 1), (C["fall"], C["laugh"] - 1), (C["laugh"], C["stop"])):
-    if want and "-" not in want[0]:
+DOWN = LAND + 9                                                             # he lies still from here on
+stills = want and "-" not in want[0]
+for a, b in ((1, C["fall"] - 1), (C["fall"], SLIP)):
+    if stills:
         for f in frames:
             if a <= f <= b:
                 primm.coat(lad, f, f)
     elif frames[0] <= b and frames[-1] >= a:
         primm.coat(lad, max(a, frames[0]), min(b, frames[-1]))
+if frames[-1] > SLIP:
+    # On his back the coat has no "behind" to hang to and its solver flips now and then: one good pose is found and kept, the fall runs into it.
+    flaps = [b for b in lad.rig.pose.bones if b.name.startswith("coat")]
+    lie = next((f for f in frames if f >= DOWN), None)
+    if lie:
+        primm.coat(lad, lie, lie)
+        s.frame_set(lie)
+        flat = {b.name: b.rotation_quaternion.copy() for b in flaps}
+        s.frame_set(SLIP)
+        up = {b.name: b.rotation_quaternion.copy() for b in flaps}
+        for f in frames:
+            if f > SLIP:
+                for b in flaps:
+                    q = flat[b.name] if f >= DOWN else up[b.name].slerp(flat[b.name], ease(f, SLIP, LAND + 2))
+                    b.rotation_quaternion = q
+                    b.keyframe_insert("rotation_quaternion", frame=f)
+    if not stills:
+        jump, was = 0, None
+        for f in range(max(frames[0], C["fall"]), frames[-1] + 1):
+            s.frame_set(f)
+            at = [b.rotation_quaternion.copy() for b in flaps]
+            jump = max([jump] + [p.rotation_difference(q).angle for p, q in zip(was or at, at)])
+            was = at
+        print(f"COAT largest turn between two frames: {math.degrees(jump):.0f} degrees")
+        assert jump < R(60), "the coat flips"
 two = fx.Twin(wind, lad, light=True, height=3.05)
 for f, (v, p, q, eye) in record.items():
     wind.rig.location, lad.rig.location, cam.location = p, q, eye
