@@ -2,7 +2,7 @@
 """Renders the whole film and joins it: film.py <work dir> <out dir> [two] [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05; with "two" film two
 Goes on where it stopped: a part with all frames is not rendered again, nor a scene whose clip is newer than its parts' code. Frames of a full-size scene are deleted
 once its clip is made (a scene takes gigabytes). When every scene has a clip, they are brought to equal loudness and joined to film.mp4 (film_half.mp4)."""
-import json, re, shutil, subprocess, sys, threading, time
+import json, os, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,7 +29,22 @@ SCENES = {                                                                # scen
     "17": ["s17_dinner table", "s17_scrap", "s17_ocean", "s17_hall", "s17_dinner phone", "s17_card"],
 }
 TWO = {                                                                   # film two, in the same way; scenes join the list as they are built
+    "200": ["s17_card title"],
+    "201": ["s201_kitchen dumpling", "s201_kitchen phone"],
+    "202": ["s202_news sea", "s202_news stripe", "s201_kitchen tv"],
+    "203": ["s203_memory", "s201_kitchen hum"],
+    "204": ["s204_queue", "s204_road road", "s204_road hatch"],
+    "205": ["s204_tunnel", "s205_dark torch", "s205_dark sight", "s205_dark proud"],
+    "206": ["s206_ladle"],
+    "207": ["s207_breathes harder", "s207_breathes still"],
     "208": ["s208_boss box", "s208_boss robot"],
+    "209": ["s209_walls box", "s209_walls lost"],
+    "210": ["s210_hand ask", "s210_hand wall", "s210_hand out"],
+    "211": ["s211_beach", "s211_notes corner", "s211_notes gate"],
+    "212": ["s212_organ note", "s212_organ boil", "s212_organ play", "s212_organ spark", "s212_beach"],
+    "213": ["s213_empty"],
+    "214": ["s214_morning gulls", "s214_morning steps"],
+    "215": ["s215_last", "s17_card end"],
 }
 
 
@@ -39,13 +54,23 @@ def frames(d):
     return plan.exists() and all((d / f"f_{f:04d}.png").exists() for f in range(1, json.loads(plan.read_text())["frames"] + 1))
 
 
-def blender(script, d, args, half):
+def gaps(d):
+    """["40-61", ...]: the frames that are missing where most of a part is there; [] when all of it must be made."""
+    if not (d / "sound.json").exists():
+        return []
+    stop = json.loads((d / "sound.json").read_text())["frames"]
+    lost = [f for f in range(1, stop + 1) if not (d / f"f_{f:04d}.png").exists()]
+    first, last = [f for f in lost if f - 1 not in lost], [f for f in lost if f + 1 not in lost]
+    return [f"{a}-{b}" for a, b in zip(first, last)] if len(lost) < stop else []
+
+
+def blender(script, d, args, half, want=()):
     d.mkdir(parents=True, exist_ok=True)
     with open(d / "log.txt", "w") as log:
         with GATE:                                                         # never more than three on this computer, whoever started them
             while len(subprocess.run(["pgrep", "-f", "^/Applications/Blender.app/Contents/MacOS/Blender -b"], capture_output=True, text=True).stdout.split()) >= 3:
                 time.sleep(3)
-            run = subprocess.Popen(["blender", "-b", "--python-exit-code", "1", "--python", f"scenes/{script}.py", "--", str(d), *args, *(["half"] if half else [])],
+            run = subprocess.Popen(["blender", "-b", "--python-exit-code", "1", "--python", f"scenes/{script}.py", "--", str(d), *args, *(["half"] if half else []), *want],
                                    cwd=FILM, stdout=log, stderr=subprocess.STDOUT)
             time.sleep(3)
         return run.wait()
@@ -57,7 +82,8 @@ def part(job):
     if frames(d):
         return None
     script, *args = text.replace("{advert}", str(work / "advert")).split()
-    code = blender(script, d, args, half)
+    for run in gaps(d) or [None]:                                          # only what is missing: to make bad frames again, delete them
+        code = blender(script, d, args, half, [run] if run else [])
     print(scene, text, "done" if code == 0 and frames(d) else f"FAILED ({code}), see {d}/log.txt", flush=True)
     return None if frames(d) else text
 
@@ -82,7 +108,7 @@ def main():
                 (work / "advert" / f"{who}.done").touch()
     out.mkdir(parents=True, exist_ok=True)
     bad = []
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("JOBS", 3))) as pool:
         waiting = {n: [pool.submit(part, (n, i, p, work, half)) for i, p in enumerate(scenes[n], 1)] for n in todo}
         for n, parts in waiting.items():
             failed = [p for p in (x.result() for x in parts) if p]
@@ -91,7 +117,7 @@ def main():
                 continue
             subprocess.run([sys.executable, str(FILM / "join.py"), str(name(n)), *(str(work / n / str(i)) for i in range(1, len(parts) + 1))], check=True)
             print("scene", n, name(n), flush=True)
-            if not half:
+            if not half and "KEEP" not in os.environ:                       # KEEP=1: the frames stay, for corrections
                 shutil.rmtree(work / n)
     if bad:
         sys.exit("not rendered: " + ", ".join(bad))
