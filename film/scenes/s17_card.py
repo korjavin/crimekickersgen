@@ -1,5 +1,6 @@
-"""End card of the film: blender -b --python scenes/s17_card.py -- <out dir> [half] [first-last | frame frame ...]"""
-import math, sys
+"""Card with the name of the film: [CARD="PART TWO"] blender -b --python scenes/s17_card.py -- <out dir> [half] [first-last | frame frame ...]
+CARD is the lower line; without it this is the end card of film one."""
+import math, os, sys
 from pathlib import Path
 
 FILM = Path(__file__).resolve().parent.parent
@@ -23,7 +24,8 @@ dots = patches("dots", [[(x + r * math.cos(b), 2.9, z + r * math.sin(b)) for b i
 for o in (rays, dots):
     o.visible_shadow = False
 name = letters("card.name", "CRIME KICKERS", 4.3, "*#ffb52e", .02, None, .035)
-end = letters("card.end", "END OF PART ONE", 7.6, "*#fff3da", .02, None, .055)
+low = os.environ.get("CARD", "END OF PART ONE")
+end = letters("card.end", low, 7.6 * min(1, len(low) / 13), "*#fff3da", .02, None, .055)
 for f in span(want, STOP):
     pop = lambda a: .6 + .4 * ease(f, a, a + 7) + .10 * math.sin(math.pi * ease(f, a + 2, a + 13))
     for o, z, a in ((name, 1.12, 5), (end, -.15, 1)):

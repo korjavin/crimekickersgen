@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One spoken line from ElevenLabs, made once and kept: voice.py <voice name or id> "<text>" <out.mp3>.
-Writes out.json next to it: [[letter, start, end], ...] for the mouth. Key: stash, secrets/tmp_11labs."""
+The name Tiebi is spelled Tybee for the voice, which otherwise says "tee-bee". Writes out.json next to it: [[letter, start, end], ...] for the mouth. Key: stash, secrets/tmp_11labs."""
 import base64, json, re, subprocess, sys, urllib.request
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def main():
     hits = [name] if re.fullmatch(r"[A-Za-z0-9]{20}", name) else [v["voice_id"] for v in call("/v2/voices?page_size=100")["voices"] if v["name"] == name or v["name"].startswith(name + " - ")]
     if len(hits) != 1:
         sys.exit(f"voice {name!r}: {len(hits)} matches")
-    r = call(f"/v1/text-to-speech/{hits[0]}/with-timestamps", {"text": text, "model_id": "eleven_multilingual_v2"})
+    r = call(f"/v1/text-to-speech/{hits[0]}/with-timestamps", {"text": text.replace("Tiebi", "Tybee"), "model_id": "eleven_multilingual_v2"})
     a = r["alignment"]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(base64.b64decode(r["audio_base64"]))

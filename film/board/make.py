@@ -36,6 +36,9 @@ def draw(shot):
     name, refs, text = shot[0], shot[1].split(), shot[2]
     for r in refs:
         assert r in WHO or (IDS.index(r) < IDS.index(name) if r in IDS else (PICS / (r + ".png")).exists()), (name, r)
+    if not text and not refs:                                # a card: a moving picture made by a script
+        run("ffmpeg", "-v", "error", "-y", "-sseof", "-0.1", "-i", PICS / (name + ".mp4"), "-frames:v", 1, PICS / (name + ".png"))
+        return
     if not text:                                             # the reference itself, full screen
         shutil.copy(FILM / WHO[refs[0]][0], PICS / (name + ".png"))
         return
@@ -75,6 +78,9 @@ def clip(i, name, frames):
     pic, out = PICS / (name + ".png"), OUT / (name + ".mp4")
     if not out.exists() or out.stat().st_mtime < pic.stat().st_mtime or round(seconds(out) * 24) != frames:
         zoom = f"1+.06*on/{frames}" if i % 2 else f"1.06-.06*on/{frames}"
+        if (card := pic.with_suffix(".mp4")).exists():
+            run("ffmpeg", "-v", "error", "-y", "-i", card, "-vf", "scale=1280:720,tpad=stop=-1:stop_mode=clone,format=yuv420p", "-frames:v", frames, "-c:v", "libx264", "-crf", "18", out)
+            return str(out)
         run("ffmpeg", "-v", "error", "-y", "-i", pic, "-vf", f"scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,zoompan=z='{zoom}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=1280x720:fps=24,format=yuv420p",
             "-frames:v", frames, "-c:v", "libx264", "-crf", "18", out)
     return str(out)
