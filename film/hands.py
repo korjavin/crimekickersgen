@@ -1,10 +1,12 @@
 """Jointed hands: every finger has three bones. Give a hero bones() before kit.Hero, build() after, then shape() each frame.
 
-Shapes: relax, open, fist, point, hold. shape(h, "L", open=1) or a mix: shape(h, "L", open=.4, fist=.2); the rest is relax."""
+Shapes: relax, open, fist, point, hold. shape(h, "L", open=1) or a mix: shape(h, "L", open=.4, fist=.2); the rest is relax.
+grip(h, "L", thing) closes every finger until it touches the thing; things.give does it. Later in the scene shape(h, "L", held=1) is that grip again."""
 import math
 
 import kit
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 NAMES = ("index", "middle", "ring", "pinky", "thumb")
 # Metres on a hand .19 long: distance from the wrist, offset to the thumb side, three joint lengths, radius.
@@ -81,16 +83,108 @@ def build(h, add, k, grid, skin, ink=.0026):
     return made + [f]
 
 
-def shape(h, k, **mix):
+def shape(h, k, held=0, **mix):
     """Bend the fingers for every following Hero.pose()."""
-    o, w, m, d, z, e = h.grids[k]
     mix["relax"] = 1 - sum(mix.values())
     for n, name in enumerate(NAMES):
-        a, b, c, lean = (sum(SHAPES[s][n][i] * v for s, v in mix.items()) for i in range(4))
-        for i, bend in enumerate((a, b, c)):
-            ax = w.cross(d) if n < 4 else (w * .55 + m * .84).cross(d * .8 - m * .6)
-            q = Quaternion(ax.normalized(), math.radians(bend))
-            h.bend[f"{name}{i}.{k}"] = (Quaternion(w.cross(m).normalized(), math.radians(lean)) @ q) if not i else q
+        turns = _turns(h.grids[k], n, [sum(SHAPES[s][n][i] * v for s, v in mix.items()) for i in range(4)])
+        for i, q in enumerate(turns):
+            bone = f"{name}{i}.{k}"
+            h.bend[bone] = q.slerp(h.held[bone], held) if held else q
+
+
+def _turns(grid, n, angles):
+    """The three joints of finger n as quaternions, from (bend, bend, bend, lean) in degrees."""
+    o, w, m, d, z, e = grid
+    ax = (w.cross(d) if n < 4 else (w * .55 + m * .84).cross(d * .8 - m * .6)).normalized()
+    q = [Quaternion(ax, math.radians(a)) for a in angles[:3]]
+    return [Quaternion(w.cross(m).normalized(), math.radians(angles[3])) @ q[0], *q[1:]]
+
+
+def _surface(h, k, thing):
+    """The thing held in hand k as one tree, in the space of the unposed hero."""
+    bone = h.rig.data.bones["hand." + k]
+    assert thing.parent == h.rig and thing.parent_bone == bone.name, "give the thing to this hand first"
+    v, f = [], []
+    def add(o, M):
+        M = M @ o.matrix_parent_inverse @ o.matrix_basis
+        if o.type == "MESH" and not o.name.endswith((".ink", ".beam")):
+            n = len(v)
+            v.extend(M @ p.co for p in o.data.vertices)
+            f.extend([n + i for i in p.vertices] for p in o.data.polygons)
+        for c in o.children:
+            add(c, M)
+    add(thing, bone.matrix_local @ Matrix.Translation((0, bone.length, 0)))
+    return BVHTree.FromPolygons(v, f)
+
+
+def _line(h, k, n, turns):
+    """The three bones of a bent finger: [(start, step, radius)]."""
+    z, e = h.grids[k][4:]
+    Q, p, out = Quaternion(), None, []
+    for i, q in enumerate(turns):
+        a, b = (Vector(x) for x in h.joints[f"{NAMES[n]}{i}.{k}"][:2])
+        Q, p = Q @ q, p or a
+        out.append((p, Q @ (b - a), (FINGERS[n][3] if n < 4 else .0112) * (.96 - .07 * i) * z * e))
+        p = p + out[-1][1]
+    return out
+
+
+def _gaps(h, k, n, turns, tree):
+    """For each of the three bones of a finger: distance from its skin to the thing (below 0: inside)."""
+    return [min(tree.find_nearest(p + step * t)[3] for t in (.25, .5, .75, .95)) - r for p, step, r in _line(h, k, n, turns)]
+
+
+def grip(h, k, thing, soft=.0012):
+    """Close every finger from open to fist until its bones touch the thing, each joint by itself; the thumb comes from the other side.
+    soft: metres the flesh gives way."""
+    tree, h.held, ats = _surface(h, k, thing), getattr(h, "held", {}), []
+    turns = lambda n, at: _turns(h.grids[k], n, [SHAPES["open"][n][i] * (1 - s) + SHAPES["fist"][n][i] * s for i, s in enumerate(at)])
+    for n in range(4):
+        at, stop = [0.0] * 4, [False] * 3
+        old = _gaps(h, k, n, turns(n, at), tree)
+        for step in range(1, 81):
+            for i in range(3):
+                if stop[i]:
+                    continue
+                new = [step / 80 if j == i else x for j, x in enumerate(at)]
+                new[3] = new[0]
+                gaps = _gaps(h, k, n, turns(n, new), tree)
+                if any(g < -soft and g < was for g, was in zip(gaps[i:], old[i:])):
+                    stop[i] = True
+                else:
+                    at, old = new, gaps
+        ats.append((at, any(stop)))
+    met = [n for n in range(4) if ats[n][1]] or [0]
+    for n in range(4):                                          # a finger beyond the edge of the thing bends like its neighbour
+        at = ats[min(met, key=lambda x: abs(x - n))][0]
+        for i, q in enumerate(turns(n, at)):
+            h.held[f"{NAMES[n]}{i}.{k}"] = q
+    fingers = [_line(h, k, n, [h.held[f"{NAMES[n]}{i}.{k}"] for i in range(3)]) for n in range(4)]
+    goal = sum((p + v for f in fingers[:2] for p, v, r in f[-1:]), Vector()) / 2
+    others = [(p + v * t, r) for f in fingers for p, v, r in f for t in (.2, .6, 1)]
+    best = None
+    for a in range(-12, 63, 5):
+        for lean in range(-60, 19, 6):
+            for b in (0, 18, 36):
+                q = _turns(h.grids[k], 4, (a, b, b * .8, lean))
+                line, gaps = _line(h, k, 4, q), _gaps(h, k, 4, q, tree)
+                tip = line[2][0] + line[2][1]
+                inside = sum(max(0, -soft - g) for g in gaps)
+                clash = sum(max(0, r + r2 - .002 - (p + v * t - at).length) for p, v, r in line[1:] for t in (.3, .65, 1) for at, r2 in others)
+                same = .06 if (goal - tip).length < 1e-6 or not tree.ray_cast(tip, (goal - tip).normalized(), (goal - tip).length)[0] else 0     # the thing must lie between thumb and fingers
+                cost = same + 30 * inside + 12 * clash + 2 * max(0, min(gaps)) + .5 * (tip - goal).length + .00006 * (abs(a - 8) + abs(lean + 12) + b * .3)
+                if best is None or cost < best[0]:
+                    best = cost, q
+    for i, q in enumerate(best[1]):
+        h.held[f"thumb{i}.{k}"] = q
+    shape(h, k, held=1)
+
+
+def depth(h, k, thing):
+    """{finger: how many millimetres it is inside the thing now; negative: the gap}."""
+    tree = _surface(h, k, thing)
+    return {name: round(-1000 * min(_gaps(h, k, n, [h.bend[f"{name}{i}.{k}"] for i in range(3)], tree)), 1) for n, name in enumerate(NAMES)}
 
 
 def turned(h, k, way, palm_way):

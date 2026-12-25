@@ -27,7 +27,7 @@ from sets.home import bowl as soup_bowl, group, inked, join, plain, show, solid,
 
 PICS = Path(__file__).resolve().parent / "things"
 # How a hand holds: thing's Z and front as letters of the hand (w: to the fingertips, m: to the thumb, d: out of the palm), place along w and d in metres, shape of the fingers.
-WAYS = {"card": ("w", "d", .150, .022, dict(hold=1)), "card back": ("w", "-d", .150, .022, dict(hold=1)), "fist": ("m", "w", .078, .030, dict(fist=.92)),
+WAYS = {"card": ("w", "d", .112, .015, dict(hold=1)), "card back": ("w", "-d", .106, .026, dict(hold=1)), "fist": ("m", "w", .078, .030, dict(fist=.92)),
         "palm": ("d", "w", .085, .026, dict(open=.6)), "torch": ("mw", "d", .085, .030, dict(fist=.92)), "under": ("-w", "d", .125, .030, dict(hold=1))}
 
 
@@ -65,8 +65,8 @@ def pic(name, x, z, y, file):
 
 # ---------- giving and wearing ----------
 
-def give(h, thing, hand="R", way="card", shift=(0, 0, 0)):
-    """Put a thing into a hand for good and close the fingers. shift: metres in the thing's own axes."""
+def give(h, thing, hand="R", way="card", shift=(0, 0, 0), close=True):
+    """Put a thing into a hand for good and close the fingers round it. shift: metres in the thing's own axes. close=False: only the shape in WAYS."""
     o, w, m, d, size, _ = h.grids[hand]
     axis = {"w": w, "m": m, "d": d, "-w": -w, "-d": -d, "mw": (m + w).normalized()}
     up, front, along, off, fingers = WAYS[way]
@@ -78,6 +78,8 @@ def give(h, thing, hand="R", way="card", shift=(0, 0, 0)):
     thing.matrix_parent_inverse = Matrix()
     thing.matrix_basis = (bone.matrix_local @ Matrix.Translation((0, bone.length, 0))).inverted() @ Matrix.Translation(o + (w * along + d * off) * size) @ turn @ Matrix.Translation(shift)
     hands.shape(h, hand, **fingers)
+    if close:
+        hands.grip(h, hand, thing)
     return thing
 
 
