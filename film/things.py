@@ -4,13 +4,13 @@ A thing stands upright (Z) and faces -Y. Moving parts hang on it as custom prope
     b = things.badge(); things.give(hero, b, "R")            card: pinched, front to the palm side. "card back", "fist", "palm", "under", "torch": see WAYS
                                                              "torch" for the flashlight: its light goes between the thumb and the fingertips; point the fingers a little below the target
     things.wear(hero, things.badge(), .085, 1.36)            badge flat on Marcel's shirt, rigid, at x, z of the unposed hero
-    things.stick(hero, "T-04")                               sticker that lies on the clothes and bends with them; "P-03", "ITEM"; width, x, z to move it
+    things.stick(hero, "T-04")                               sticker that lies on the clothes and bends with them; "P-03", "ITEM"; width, x, z to move it, back=True: between the shoulders
                                                              Marcel z 1.31 (then his badge at z 1.46), Primm 1.33, boss 1.43 with width .30 (13b)
 Held:   badge, wallet ["leaf"] (turn z: 0 open, 2.7 shut), photo, drawing, bowl, spoon, flashlight ["beam"], clipboard, folder, sign (paper DAD), seal (paper on the door, 16a), sticker
 Large, origin on the floor below the middle: box ["lid", "grip"] (lid: turn x, 0 shut, -1.83 open), carton ["flaps"], chair (empty, for DAD), dummy,
         button ["cap"] (press along -Z by .035), stamp ["base", "lower", "upper", "head"] (arm with rubber stamp: turn base z, the others x), robot_head (of a broken robot, 17c)
 On a wall, origin in the middle of its back: switch ["handle"] (MAIN: turn x from 0 up to 2.1 down)
-On the robot: apron(robot) (01b).
+On the robot: apron(robot) (01b), muffs(robot) (film two: ear protectors).
 Pictures: python3 things/draw.py; the photo of the daughter: blender -b --python things.py -- photo."""
 import math
 import sys
@@ -83,11 +83,11 @@ def give(h, thing, hand="R", way="card", shift=(0, 0, 0), close=True):
     return thing
 
 
-def _front(h):
-    """Function (x, z) -> how far forward the unposed hero's clothes reach."""
+def _front(h, s=1):
+    """Function (x, z) -> how far forward the unposed hero's clothes reach. s=-1: the same for the back, seen from behind."""
     trees = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons]) for o in h.rig.children
              if o.type == "MESH" and o.parent_type == "OBJECT" and not any(w in o.name for w in (".ink", ".caster", ".still", "things."))]
-    return lambda x, z: min((hit[0].y for t in trees for hit in [t.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0)))] if hit[0]), default=0)
+    return lambda x, z: min((s * hit[0].y for t in trees for hit in [t.ray_cast(Vector((s * x, -2 * s, z)), Vector((0, s, 0)))] if hit[0]), default=0)
 
 
 def wear(h, thing, x, z, bone="chest"):
@@ -103,16 +103,17 @@ def wear(h, thing, x, z, bone="chest"):
     return thing
 
 
-def stick(h, text="T-04", width=.30, x=0.0, z=1.31, bones=("chest",)):
+def stick(h, text="T-04", width=.30, x=0.0, z=1.31, bones=("chest",), back=False):
     """The big orange sticker on a hero's clothes. Returns the object (hide it, or parent it elsewhere)."""
-    at, high, n, m = _front(h), width * 448 / 928, 12, 6
+    s = -1 if back else 1
+    at, high, n, m = _front(h, s), width * 448 / 928, 12, 6
     o = pic("things.sticker." + h.rig.name, (0, 1), (0, 1), 0, label(text))
     o.data.clear_geometry()
     ys = [[at(x + width * (i / n - .5), z + high * (j / m - .5)) for i in range(n + 1)] for j in range(m + 1)]
     ys = [[min(ys[min(max(j + b, 0), m)][min(max(i + a, 0), n)] for a in (-1, 0, 1) for b in (-1, 0, 1)) for i in range(n + 1)] for j in range(m + 1)]           # over buckles, not through them
     ys = [[min(max(y, min(map(min, ys))), min(map(min, ys)) + .09) for y in row] for row in ys]                    # paper does not follow deep folds
     v = [(x + width * (i / n - .5), sum(ys[min(max(j + b, 0), m)][min(max(i + a, 0), n)] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9 - .012, z + high * (j / m - .5)) for j in range(m + 1) for i in range(n + 1)]
-    o.data.from_pydata(v, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)])
+    o.data.from_pydata([(s * a, s * b, c) for a, b, c in v], [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)])
     uv = o.data.uv_layers.new()
     for loop in o.data.loops:
         uv.data[loop.index].uv = (loop.vertex_index % (n + 1) / n, loop.vertex_index // (n + 1) / m)
@@ -474,6 +475,29 @@ def apron(h):
     for o in list(root.children):
         h.skin(o, ["chest", "hips"], .10)
         kit.ink_outline(o, .005)
+    return root
+
+
+def muffs(h):
+    """Ear protectors on the robot of film two: a black band over the lid, an orange cup at each side. Returns the empty to hide them with."""
+    from sets.lab import turned
+    top, low = Vector(h.joints["head"][1]), Vector(h.joints["head"][0])
+    trees = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons]) for o in h.rig.children if o.name.split(".")[0] == "dome" and not o.name.endswith(".ink")]
+    z = low.z + (top.z - low.z) * .36
+    wide = max(hit[0].x for t in trees for hit in [t.ray_cast(Vector((2, low.y, z)), Vector((-1, 0, 0)))] if hit[0])
+
+    def b():
+        black, orange, steel = T("muff.black", "#34323a", "#17151b"), T("muff.orange", "#ff7a1c", "#b8430c"), T("muff.steel", "#a8a6a8", "#5f5d63")
+        for s in (1, -1):
+            at, out = (s * (wide - .012), low.y, z), (s, 0, 0)
+            turned("muff.pad", at, out, [(0, .098), (.006, .108), (.038, .108), (.044, .100)], black, .005)
+            turned("muff.cup", at, out, [(.044, .092), (.056, .096), (.088, .088), (.104, .070), (.110, .040), (.111, 0)], orange, .005, lines=(3,))
+            inked("muff.arm", tube([(s * (wide + .052), low.y, z + .085, .010, .010), (s * (wide + .045), low.y, z + .15, .010, .010)], 8, 14), steel, .004)
+        high = top.z + .11 - z - .10
+        inked("muff.band", tube([(math.cos(a) * (wide + .045), low.y, z + .10 + math.sin(a) * high, .034, .011) for a in [math.pi * i / 24 for i in range(25)]], 60, 20, (0, 1, 0)), black, .005)
+    root = make("muffs", b)
+    for o in list(root.children):
+        h.skin(o, ["head"])
     return root
 
 
