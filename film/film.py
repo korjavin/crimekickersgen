@@ -21,6 +21,8 @@ SCENES = {                                                                # scen
     "09": ["s09_cafe", "s09_stairs"],
     "10": ["s10_machine", "s10_two"],
     "11": ["s11_edge"],
+    "12": ["s12a_hall", "s12"],
+    "13": ["s13_sticker"],
     "16": ["s16_front"],
     "17": ["s17_dinner table", "s17_scrap", "s17_ocean", "s17_hall", "s17_dinner phone", "s17_card"],
 }
