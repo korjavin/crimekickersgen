@@ -14,6 +14,9 @@ SCENES = {                                                                # scen
     "03": ["s03_windman", "s03_primm", "s03_phoboman", "s03_home"],
     "04": ["s04_hatch", "s04_deal", "signal up", "signal far", "s04_robot"],
     "05": ["s05_street first", "s05_map first", "s05_store", "s05_corridor", "s05_street again", "s05_map again", "s05_robot"],
+    "06": ["s06_roll", "s06_four", "s06_cheer"],
+    "07": ["s07_dinner table", "signal touch", "s07_dinner door"],
+    "08": ["s08_cafe flee", "s08_street", "s08_cafe back"],
 }
 
 
