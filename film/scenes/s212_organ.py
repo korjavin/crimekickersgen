@@ -289,9 +289,9 @@ def grip(f):
 fx._puffs.__defaults__ = ("#b9c8e6", "#7284b4")                             # steam at night: not whiter than the faces
 if part == "boil":
     jet, mist = fx.Steam(.85, 3.4, life=40, count=24, spread=.34, seed=2, name="jet"), fx.Steam(.30, 1.2, life=26, count=12, spread=.3, seed=6, name="jet low")
-    clouds = [fx.Cloud(c, z, p, n, i, f"cloud {i}") for i, (c, z, p, n) in enumerate((((3.2, 30.8, 1.6), (1.3, 2.4, 1.5), 1.5, 20), ((-.6, 29.4, .9), (2.2, 1.0, 1.2), 1.4, 20), ((.2, 25.9, .1), (2.2, .4, .38), .75, 20), ((3.6, 25.0, .1), (1.2, .5, .4), .8, 12)))]
+    clouds = [fx.Cloud(c, z, p, n, i, f"cloud {i}") for i, (c, z, p, n) in enumerate((((3.2, 30.8, 1.4), (1.3, 2.4, 1.4), .72, 80), ((-.6, 29.4, .8), (2.2, 1.0, 1.1), .68, 72), ((.2, 25.9, .1), (2.2, .4, .34), .45, 40), ((3.6, 25.0, .1), (1.2, .5, .36), .45, 26)))]
 if part == "play":
-    clouds = [fx.Cloud(c, z, p, n, i, f"cloud {i}") for i, (c, z, p, n) in enumerate((((1.2, 31.4, 1.0), (3.0, 1.5, 1.3), 1.6, 24), ((-1.2, 28.2, .5), (1.4, 1.8, .8), 1.4, 16), ((2.3, 26.9, .05), (1.9, .5, .32), .7, 18), ((-1.2, 24.2, .2), (1.6, 1.6, .5), 1.2, 14)))]
+    clouds = [fx.Cloud(c, z, p, n, i, f"cloud {i}") for i, (c, z, p, n) in enumerate((((1.0, 31.6, .8), (3.2, 1.3, 1.15), .72, 90), ((-1.2, 28.4, .4), (1.4, 1.8, .7), .66, 56), ((2.3, 26.9, .05), (1.9, .5, .32), .45, 34), ((-1.2, 24.2, .15), (1.6, 1.6, .4), .6, 42)))]
     breath = fx.Steam(.6, 2.6, life=44, count=14, spread=.4, seed=2, name="helmet")
 if part in ("boil", "play"):
     runs = []
@@ -399,6 +399,10 @@ for f in frames:
     else:
         eye, aim, lens = {"mic": lambda: (cam_mic.lerp(Vector((1.35, 32.45, 7.45)), u), lerp((-.05, 34.33, 7.72), (.25, 34.33, 7.78), ease(f, PULL - 14, PULL + 8)), 22),
                           "gate": lambda: (lerp((.75, 25.3, 1.15), (.72, 24.9, 1.2), u), (.0, 36, 4.45), 20)}[now]()
+    if part == "spark" and now == "mic":                                   # close to tiny Tiebi while he pulls, then back to the spark
+        near = ease(f, SPARK + 4, PULL - 4) * (1 - ease(f, PULL + 13, PULL + 27))
+        hold = grip(f)[0]
+        eye, aim, lens = Vector(eye).lerp(Vector((hold.x + .25, hold.y - 1.15, place["lever"].location.z + 1.0)), near), Vector(aim).lerp(hold + Vector((0, 0, -.12)), near), lens + 8 * near
     eye = tuple(Vector(eye) + drift)
     shot(cam, f, eye, aim, lens)
     place["light"](f, eye, aim)
