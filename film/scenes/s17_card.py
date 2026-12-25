@@ -1,0 +1,35 @@
+"""End card of the film: blender -b --python scenes/s17_card.py -- <out dir> [half] [first-last | frame frame ...]"""
+import math, sys
+from pathlib import Path
+
+FILM = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(FILM), str(FILM / "scenes")]
+import kit
+from kit import hexc
+from s09_common import parse, span
+from scene import ease, jumps, key, render, shot
+from sets.home import patches
+from sets.vehicles import letters
+
+out, _, half, want = parse(sys.argv)
+s = kit.stage(bg="#1d1238")
+s.render.resolution_x, s.render.resolution_y = (1280, 720) if half else (1920, 1080)
+cam = kit.camera((0, -10, 0), (0, 0, 0), 36)                               # 10 m wide, 5.6 m high at y 0
+F = lambda n, c: kit.flat("card." + n, hexc(c), True)
+STOP = 100
+rays = patches("rays", [[(0, 3, 0), *((14 * math.cos(a + d), 3, 14 * math.sin(a + d)) for d in (0, math.pi / 14))] for a in (2 * math.pi * k / 14 for k in range(14))], F("ray", "#2c1b52"))
+dots = patches("dots", [[(x + r * math.cos(b), 2.9, z + r * math.sin(b)) for b in (2 * math.pi * i / 14 for i in range(14))]
+                        for i in range(-26, 27) for j in range(9) for x, z in [(i * .26 + .13 * (j % 2), -3.6 + j * .22)] for r in [.105 * (1 - j / 9)]], F("dot", "#5a2b63"))
+for o in (rays, dots):
+    o.visible_shadow = False
+name = letters("card.name", "CRIME KICKERS", 4.3, "*#ffb52e", .02, None, .035)
+end = letters("card.end", "END OF PART ONE", 7.6, "*#fff3da", .02, None, .055)
+for f in span(want, STOP):
+    pop = lambda a: .6 + .4 * ease(f, a, a + 7) + .10 * math.sin(math.pi * ease(f, a + 2, a + 13))
+    for o, z, a in ((name, 1.12, 5), (end, -.15, 1)):
+        for p in (o, *(q for q in s.objects if q.name == o.name + ".ink")):
+            key(p, f, location=(0, 0, z), scale=(pop(a) * (1 + .0004 * f),) * 3, hide_render=o is name and f < 5)
+    key(rays, f, rotation_euler=(0, f * .0022, 0))
+    shot(cam, f, (0, -10, 0), (0, 0, 0), 36)
+jumps(cam, cam.data)
+render(out, STOP, [], want)
