@@ -503,7 +503,7 @@ def _arms(h, add, GRID):
         o, w, m, d = _palm(h, k)
         def at(a, b, c, r, q): return (*(o + w * S(a) + m * S(b) + d * S(c)), S(r), S(q))
         skin = kit.toon("skin.arm", SKIN, SKIN_D)
-        arm = [kit.tube(path([(160, 966, 330, 38, 42), (188, 967, 380, 41, 46), (212, 968, 422, 40, 44), (232, 970, 450, 39, 42), (258, 975, 488, 32, 35), (280, 980, 519, 25, 26)], s), n=50, wide=m), *hands.palm(GRID[k])]
+        arm = [kit.tube(path([(174, 967, 356, 33, 37), (188, 967, 380, 40, 45), (212, 968, 422, 40, 44), (232, 970, 450, 39, 42), (258, 975, 488, 32, 35), (280, 980, 519, 25, 26)], s), n=50, wide=m), *hands.palm(GRID[k])]
         o_ = kit.blob("arm." + k, arm, skin, voxel=.0035, soften=3)
         kit.calm_light(o_, 12)
         add(o_, ["arm." + k, "fore." + k, "hand." + k], .02, .004)
