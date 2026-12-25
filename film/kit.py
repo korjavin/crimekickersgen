@@ -11,6 +11,7 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 INK = (0.012, 0.010, 0.014)
+CLEAN = {}                                              # groups of clean_light()
 
 
 def hexc(h):
@@ -511,6 +512,7 @@ def reach(hip, foot, a, b, pole=(0, -1, 0)):
 def stage(width=1920, height=1080, fps=24, bg="#b9b9b6", night=None):
     global NIGHT
     NIGHT = night
+    CLEAN.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = "BLENDER_EEVEE"
@@ -535,6 +537,47 @@ def sun(direction, power=2.2):
     o.rotation_euler = Vector(direction).to_track_quat("-Z", "Y").to_euler()
     bpy.context.collection.objects.link(o)
     return o
+
+
+def clean_light(name=None, lit=(), blind=()):
+    """Shadows between things that nearly touch come out ragged at any resolution. So the meshes `lit` get their light from twins of the suns
+    that the meshes `blind` do not block; on everything else those still throw their shadows. name: the same name again replaces the group.
+    Without arguments: only takes in suns that are new. A mesh belongs to the first group that names it. What a scene keeps its suns off stays so."""
+    s = bpy.context.scene
+    if name:
+        CLEAN[name] = (list(lit), list(blind))
+    def group(label, objects, state):
+        c = bpy.data.collections.get(label) or bpy.data.collections.new(label)
+        for o in list(c.objects):
+            c.objects.unlink(o)
+        for o in objects:
+            c.objects.link(o)
+        for o in c.collection_objects:
+            o.light_linking.link_state = state
+        return c
+    taken, groups = set(), {}
+    for n, (l, b) in CLEAN.items():
+        l = [o for o in l if o not in taken]
+        taken.update(l)
+        groups[n] = (group(f"light.{n}.lit", l, "INCLUDE"), group(f"light.{n}.blind", b, "EXCLUDE"))
+    for sun in [o for o in s.objects if o.type == "LIGHT" and o.data.type == "SUN" and ".clean." not in o.name]:
+        own = sun.light_linking.receiver_collection
+        if own and any(x.light_linking.link_state == "INCLUDE" for x in (*own.collection_objects, *own.collection_children)):
+            continue                                                               # a lamp for chosen things only
+        c = own or bpy.data.collections.new(f"{sun.name}.receiver")
+        for o in taken - set(c.objects):
+            c.objects.link(o)
+        for o in c.collection_objects:
+            o.light_linking.link_state = "EXCLUDE"
+        sun.light_linking.receiver_collection = c
+        for n, (l, b) in groups.items():
+            label = f"{sun.name}.clean.{n}"
+            twin = s.objects.get(label)
+            if not twin:
+                twin = bpy.data.objects.new(label, sun.data)                   # same data: brightness follows the sun
+                s.collection.objects.link(twin)
+                twin.parent = sun
+            twin.light_linking.receiver_collection, twin.light_linking.blocker_collection = l, b
 
 
 def camera(eye, target, lens=50, ortho=None):

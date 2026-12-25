@@ -323,8 +323,8 @@ if robot:
     for f, on in ((1, False), (HIT + 2, True), (HIT + 8, False), (HIT + 12, True)):
         cafe.show(ray, on, f)
     for o in bpy.data.objects:                                             # he stands in the dark: only his strip shines
-        if o.type == "LIGHT" and o.light_linking.receiver_collection and "rtv02.meshes" in o.light_linking.receiver_collection.children and o != sun:
-            o.data.energy = 0
+        if o.name.endswith(".clean." + robot.rig.name):
+            o.hide_render = True
 
 heavy = [("fx/heavy", f, .45) for f in (4, 14)]
 sounds = [("board/music/dinner", 1, .30, C["glow"] + 14), ("board/fx/bubble", 1, .25), ("board/fx/pour", 48, .6), ("fx/laugh", 6, .55), ("board/07a_0", 22, 1.0), ("board/07b_0", C["badge"] + 30, 1.0), ("fx/laugh", C["badge"] + 6, .12),

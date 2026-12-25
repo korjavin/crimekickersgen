@@ -85,6 +85,12 @@ def bar(x0, y0, x1, y1, w, w1=None, n=8):
     return dense
 
 
+def thumb(a, n, wrist):
+    """Root of the thumb, its way, and the way it bends to. a: along the hand, n: out of its back."""
+    f = a.cross(n) * (1 if a.cross(n).y < 0 else -1)
+    return wrist + a * S(8) + f * S(36) - n * S(8), (a * .28 - n * .95 + f * .12).normalized(), (a * .95 + n * .25).normalized()
+
+
 def build():
     J = {"hips": (P(0, 0, 560), P(0, 0, 505), None), "spine": (P(0, 0, 505), P(0, 0, 450), "hips"),
          "chest": (P(0, 0, 450), P(0, 0, 190), "spine"), "neck": (P(0, 0, 190), P(0, 0, 165), "chest"),
@@ -110,6 +116,13 @@ def build():
             J[f"grip{i}.{k}"] = (H[0] + back @ c, H[0] + back @ e, up)
             up, c = f"grip{i}.{k}", e
         grip[k] = back @ a.cross(-n)
+        c, d, to, bend, up = thumb(a, n, H[0]) + (0, "hand." + k)
+        for i, (l, b) in enumerate(((44, 0), (66, 1.0))):
+            bend += b
+            e = c + (d * math.cos(bend) + to * math.sin(bend)) * S(l)
+            J[f"gript{i}.{k}"] = (H[0] + back @ (c - H[0]), H[0] + back @ (e - H[0]), up)
+            up, c = f"gript{i}.{k}", e
+        grip["t" + k] = back @ d.cross(to).normalized()
     h = kit.Hero("rtv02", J)
     h.grip = grip
     # The arms are drawn palm inward; at rest they are unrolled by what mocap.Move adds, as on the other heroes.
@@ -343,13 +356,13 @@ def build():
             for i, (l, b) in enumerate(joints):
                 bend += b
                 e = c + (d * math.cos(bend) + bend_to * math.sin(bend)) * S(l)
-                on = f"grip{i}.{k}" if name != "thumb" else hand
+                on = f"grip{i}.{k}" if name != "thumb" else f"gript{min(i, 1)}.{k}"
                 turned(f"{name}.{i}.{k}", c.lerp(e, .04), c.lerp(e, 1.02), [(0, r * .72), (.08, r * .92), (.2, r), (.78, r * .95), (.92, r * .82), (1, r * (.55 if i == len(joints) - 1 else .72))], steel, on, .0026, m=20)
                 put("joint", kit.ball(c, (S(r * .74),) * 3), dark, on, 0)
                 c, r = e, r * .93
         for i, (fwd, l) in enumerate(((37, 1.0), (12.5, 1.08), (-12.5, 1.04), (-37, .92))):
             digit(f"finger{i}", q(74, fwd, 12), a, -n, ((36 * l, .10), (29 * l, .55 + .05 * i), (24 * l, .62 + .05 * i)), 12.2)
-        digit("thumb", q(8, 36, -8), (a * .28 - n * .95 + f * .12).normalized(), (a * .95 + n * .25).normalized(), ((44, .0), (38, 1.0), (28, .35)), 12.4)
+        digit("thumb", *thumb(a, n, Vector(H[0])), ((44, .0), (38, 1.0), (28, .35)), 12.4)
 
     # ---- inspection sticker on his left hip, probe on the right thigh
         if s > 0:
@@ -438,26 +451,15 @@ def grip(h, k, amount):
     """Fingers for the following poses: -1 spread flat, 0 half curled as built, 1 closed."""
     for i, (close, spread) in enumerate(((.75, .10), (.70, .50), (.45, .55))):
         h.bend[f"grip{i}.{k}"] = Quaternion(h.grip[k], close * amount if amount > 0 else spread * amount)
+    for i, (close, spread) in enumerate(((-.42, .45), (.62, .70))):
+        h.bend[f"gript{i}.{k}"] = Quaternion(h.grip["t" + k], close * amount if amount > 0 else spread * amount)
 
 
-def crisp(h, sun):
-    """Clean light: a twin of the sun lights the robot without the shadows its own parts throw on each other,
-    whose edges come out as staircases; on the floor and walls it still throws its shadow. Call once, after build()."""
-    own = bpy.data.collections.new("rtv02.meshes")
-    for o in h.rig.children:
-        if o.type == "MESH":
-            own.objects.link(o)
-    twin = sun.copy()
-    twin.data = sun.data.copy()
-    twin.animation_data_clear()
-    twin.parent, twin.matrix_local = sun, twin.matrix_local.Identity(4)
-    bpy.context.collection.objects.link(twin)
-    for lamp, field, state in ((sun, "receiver", "EXCLUDE"), (twin, "receiver", "INCLUDE"), (twin, "blocker", "EXCLUDE")):
-        c = bpy.data.collections.new(f"{lamp.name}.{field}")
-        c.children.link(own)
-        c.collection_children[0].light_linking.link_state = state
-        setattr(lamp.light_linking, field + "_collection", c)
-    return twin
+def crisp(h, sun=None):
+    """Clean light: the robot is lit without the shadows its own parts throw on each other, whose edges come out as staircases;
+    on the floor and walls it still throws its shadow. Call once, after build() and the suns. See kit.clean_light."""
+    own = [o for o in h.rig.children if o.type == "MESH"]
+    kit.clean_light(h.rig.name, own, own)
 
 
 def scan(h, frame, **values):

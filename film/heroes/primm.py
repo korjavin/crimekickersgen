@@ -602,28 +602,10 @@ LEG = (("thigh.", .108), ("shin.", .098), ("foot.", .066))          # how far cl
 
 
 def clean_shadows():
-    """EEVEE draws shadows between things that nearly touch ragged at any resolution: the skirt on the trousers, the coat
-    on the straps and swords. So every sun gets a twin that lights only those and is not blocked by coat, hair and head.
-    Safe to call again; build() and coat() call it for the suns there are."""
-    named = lambda *n: [o for o in bpy.data.objects if o.type == "MESH" and o.name.removeprefix("primm:").startswith(n) and not o.name.endswith(".ink")]
-    lit, off = named("trousers", "harness", "grip", "wrap", "guard", "pommel", "sheath", "keeper", "clasp"), named("coat", "collar", "hair", "head")
-    def group(name, objects, state):
-        c = bpy.data.collections.new("light." + name)
-        for o in objects:
-            c.objects.link(o)
-        for o in c.collection_objects:
-            o.light_linking.link_state = state
-        return c
-    for sun in [o for o in bpy.context.scene.objects if o.type == "LIGHT" and o.data.type == "SUN"]:
-        if sun.name.endswith(".clean") or sun.name + ".clean" in bpy.data.objects:
-            continue
-        # shortcut: replaces a receiver list the scene set itself, merge the two when a scene uses light linking
-        sun.light_linking.receiver_collection = group("others", lit, "EXCLUDE")
-        twin = bpy.data.objects.new(sun.name + ".clean", sun.data)            # same data: brightness follows the sun
-        bpy.context.scene.collection.objects.link(twin)
-        twin.parent = sun
-        twin.light_linking.receiver_collection = group("clean", lit, "INCLUDE")
-        twin.light_linking.blocker_collection = group("unblocked", off, "EXCLUDE")
+    """No ragged shadows of the coat on the trousers, straps and swords: see kit.clean_light. Safe to call again; build() and coat() call it."""
+    named = lambda *n: [o for o in bpy.data.objects if o.type == "MESH" and o.name.removeprefix("primm:").startswith(n) and not o.name.endswith(".ink")
+                        and o.parent and o.parent.name.startswith("primm")]
+    kit.clean_light("primm", named("trousers", "harness", "grip", "wrap", "guard", "pommel", "sheath", "keeper", "clasp"), named("coat", "collar", "hair", "head"))
 
 
 def coat(hero, first, last, air=.045, steps=6):
