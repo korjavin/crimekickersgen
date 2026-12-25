@@ -17,6 +17,8 @@ SCENES = {                                                                # scen
     "06": ["s06_roll", "s06_four", "s06_cheer"],
     "07": ["s07_dinner table", "signal touch", "s07_dinner door"],
     "08": ["s08_cafe flee", "s08_street", "s08_cafe back"],
+    "09": ["s09_cafe", "s09_stairs"],
+    "10": ["s10_machine", "s10_two"],
 }
 
 
