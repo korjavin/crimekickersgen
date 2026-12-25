@@ -48,10 +48,12 @@ if TORCH:
     GOAL = Vector((1.05, -20.85, 0))
     carton = warehouse.carton("one box", (.62, .52, .44), GOAL, .22)
     carton["fold"](1, 0)
-    pool = kit.mesh("pool", ([(GOAL.x - .08 + 1.12 * math.cos(a), GOAL.y - .05 + .78 * math.sin(a), .001) for a in (2 * math.pi * i / 64 for i in range(64))], [tuple(range(64))]), kit.toon("pool", hexc("#b08a3a"), hexc("#3a2c18")), False)
+    pool = kit.mesh("pool", ([(GOAL.x - .08 + 1.12 * math.cos(a), GOAL.y - .05 + .78 * math.sin(a), .001) for a in (2 * math.pi * i / 40 for i in range(40))], [tuple(range(40))]), kit.toon("pool", hexc("#b08a3a"), hexc("#3a2c18")), False)
     lamp = things.give(dad, things.flashlight(), "L", "torch")
     GLASS = [o for o in bpy.data.objects if "torch.glass" in o.name]
-    lamp["beam"].scale = (.62, .62, .46)
+    for v in lamp["beam"].data.vertices[40:]:                              # it runs on under the floor; a black floor cuts it off
+        v.co = (v.co.x * 1.7, v.co.y * 1.7, 7.0)
+    kit.mesh("night", ([(x, y, -.004) for x, y in ((-9, -30), (9, -30), (9, -9), (-9, -9))], [(0, 1, 2, 3)]), things.plain("night", "#000000", True), False)
 elif SIGHT:
     SNAP, SMALL = 24, 88                                                   # the fan opens; "It is not a small room."
     SPOT = Vector((-1.45, -25.0, 0))
@@ -84,7 +86,7 @@ def torch_at(h, f):
         a, r = stand(dad, f, Wd, between(f, [(1, GOAL + Vector((0, 0, .3))), (ROOM + 26, (.9, -22.6, 1.5)), (60, GOAL + Vector((0, 0, .4))), (DIES - 10, spot + Vector((.4, -.8, 1.0))), (DIES + 12, (.3, -23.4, 1.5))], 8), .52 - .34 * up, 2)
         knock = .05 * abs(math.sin((f - 66) * .55)) * (66 < f < DIES + 14)   # he shakes the torch
         p = spot + Vector((.30, -.46, 1.02 - .10 * (1 - up) + knock))
-        way = (GOAL + Vector((-.1, 0, .05)) - p).normalized() + Vector((0, 0, -.42))
+        way = (GOAL + Vector((-.1, 0, .05)) - p).normalized() + Vector((0, 0, -.72))
         a = reach(dad, f, a, r, Wd, "L", p, 1, way, (-.75, -.55, -.1), pole=(.7, .5, -.7))
         hands.shape(dad, "L", held=1)
         return a, r, spot, turn
@@ -267,4 +269,12 @@ else:
     jumps(*still, spin)
     sounds = [("board/music/two_dark", 1, .30, C["aisle"]), ("fx/hall", 1, .4), ("board/fx/shrink", 4, .55), ("board/fx/wind", 8, .55), ("board/205d_0", NOTHERE, 1.0), ("board/205e_0", NOHAND, 1.0), ("board/205e_1", NARR, 1.0),
               *[("fx/step", A + 4 + 13 * i, .25) for i in range(10)], ("fx/hall", C["aisle"] - 8, .5), ("board/fx/tap", C["aisle"] + 40, .15)]
+if TORCH:                                                                  # the pool of light is where the cone meets the floor
+    bpy.context.scene.frame_set(1)
+    bpy.context.view_layer.update()
+    ring = [lamp["beam"].matrix_world @ v.co for v in lamp["beam"].data.vertices]
+    for i, v in enumerate(pool.data.vertices):
+        p, q = ring[i], ring[i + 40]
+        assert q.z < 0 < p.z, "the torch must point at the floor"
+        v.co = p.lerp(q, (p.z - .002) / (p.z - q.z))
 render(out, C["stop"] - 1, sounds, want)
