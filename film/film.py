@@ -100,7 +100,9 @@ def main():
         print(c.name, f"{gain:+.1f} dB")
         cmd += ["-i", str(c)]
         chain.append(f"[{i}:a]volume={gain:.2f}dB[a{i}]")
-    chain.append("".join(f"[{i}:v][a{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=1[v][m];[m]alimiter=limit=.9:level=0[a]")
+    chain.append("".join(f"[{i}:v][a{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=1[v][m];"
+                 "anoisesrc=color=brown:amplitude=.02:sample_rate=48000,lowpass=f=500[air];"      # the still air of a room: total silence sounds like a fault
+                 "[m][air]amix=inputs=2:normalize=0:duration=first,alimiter=limit=.9:level=0[a]")
     film = out / ("film_half.mp4" if half else "film.mp4")
     subprocess.run(cmd + ["-filter_complex", ";".join(chain), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
                           "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(film)], check=True)

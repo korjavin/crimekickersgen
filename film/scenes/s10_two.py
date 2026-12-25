@@ -179,7 +179,7 @@ for f, v in ((APART, 0), (APART + 10, .9)):
 for f in (22, 90, 160, APART + 8):
     motion.blink(dad.face, f)
 pho.face.set(1, calm=1), pho.face.set(APART, calm=1, happy=0), pho.face.set(APART + 10, calm=1, happy=1)
-sounds = [("board/music/machine", 1, .30, C["laugh"] - 8), ("board/fx/flood", 1, .45), ("board/fx/bubble", 60, .35), ("board/10e_0", 66, 1.0), ("board/fx/grow", JOIN + 4, .45), ("board/fx/split", PART + 2, .7),
+sounds = [("board/music/machine", 1, .30, C["laugh"] - 8), ("board/fx/flood", 1, .30), ("board/fx/bubble", 60, .35), ("board/10e_0", 66, 1.15), ("board/fx/grow", JOIN + 4, .45), ("board/fx/split", PART + 2, .7),
           ("board/fx/off", C["laugh"] - 12, .5), ("board/music/roof", C["laugh"], .30), ("fx/laugh", C["laugh"] + 4, .55), ("board/10f_0", P_SAY, 1.0), ("board/10f_1", W_SAY, 1.0), ("fx/laugh", W_SAY + 24, .5)]
 jumps(cam, cam.data, place["key"], place["inner"].data, *(l.data for l in place["lamps"]), *(h.rig for h in (lad, dad, wind, pho)))
 render(out, C["stop"], sounds, want)
