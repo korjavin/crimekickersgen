@@ -2,11 +2,12 @@
 """Renders the whole film and joins it: film.py <work dir> <out dir> [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05
 Goes on where it stopped: a part with all frames is not rendered again, nor a scene whose clip is newer than its parts' code. Frames of a full-size scene are deleted
 once its clip is made (a scene takes gigabytes). When every scene has a clip, they are brought to equal loudness and joined to film.mp4 (film_half.mp4)."""
-import json, re, shutil, subprocess, sys
+import json, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 FILM = Path(__file__).resolve().parent
+GATE = threading.Lock()
 LOUD, STEP = -18.0, 8.0                                                    # LUFS of every scene; the most a scene is turned up or down
 SCENES = {                                                                # scene: its parts in order, each "file under scenes/ + arguments"
     "01": ["s01_tv {advert}", "s01"],
@@ -34,9 +35,13 @@ def frames(d):
 def blender(script, d, args, half):
     d.mkdir(parents=True, exist_ok=True)
     with open(d / "log.txt", "w") as log:
-        code = subprocess.run(["blender", "-b", "--python-exit-code", "1", "--python", f"scenes/{script}.py", "--", str(d), *args, *(["half"] if half else [])],
-                              cwd=FILM, stdout=log, stderr=subprocess.STDOUT).returncode
-    return code
+        with GATE:                                                         # never more than three on this computer, whoever started them
+            while len(subprocess.run(["pgrep", "-f", "MacOS/Blender -b"], capture_output=True, text=True).stdout.split()) >= 3:
+                time.sleep(3)
+            run = subprocess.Popen(["blender", "-b", "--python-exit-code", "1", "--python", f"scenes/{script}.py", "--", str(d), *args, *(["half"] if half else [])],
+                                   cwd=FILM, stdout=log, stderr=subprocess.STDOUT)
+            time.sleep(3)
+        return run.wait()
 
 
 def part(job):
