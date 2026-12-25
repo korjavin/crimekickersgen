@@ -6,7 +6,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from s12a_extras import R, STAGE, Quaternion, Vector, X, Yt, Zt, away, between, look, pick, put, stance, talk_time, where
 from s14a_army import Back, begin
-from s06_extras import blade
 import fx, hands, kit, motion
 from heroes import phoboman, primm, tiebi, windman
 from scene import ease, jumps, key, lerp, render, shot
@@ -103,10 +102,6 @@ for f in frames:
             t = f - GROW
             k = .085 + (1 - .085) * (ease(t, 0, 10) + .07 * math.sin(max(t - 7, 0) * .7) * math.exp(-max(t - 7, 0) * .22))
         put(h, f, (x, y, STAGE), turn, k)
-        if h is knight:
-            for s in "LR":
-                sd = 1 if s == "L" else -1
-                blade(knight, f, s, M, M["hand." + s] @ Vector((0, .055, 0)), (sd * .50, -.30, 1))
         if h is blob:
             top = W @ M["head"] @ blob.rest["head"].inverted() @ Vector((0, 0, blob.joints["head"][1][2] + .05))
             steam.at(f, .9 * ease(f, LAND["blob"], LAND["blob"] + 14), top)
@@ -122,5 +117,5 @@ for f, v in ((1, dict(up=0, down=.3)), (BERET + 20, dict(down=.6))):
 blob.face.set(1, angry=1), knight.face.set(1, down=.8), wind.face.set(1, down=1)
 for f in (GROW + 14, BERET + 30, SAY + 34):
     motion.blink(dad.face, f)
-sounds = [("board/music/fight", 1, .30), *[("fx/heavy", b, .45) for b in LAND.values()], ("fx/swords", LAND["knight"] + 4, .6), ("board/fx/steam", LAND["blob"] + 4, .45, 80), ("board/fx/grow", GROW, .6), ("board/14d_0", SAY, 1.1)]
+sounds = [("board/music/fight", 1, .30), *[("fx/heavy", b, .45) for b in LAND.values()], ("board/fx/steam", LAND["blob"] + 4, .45, 80), ("board/fx/grow", GROW, .6), ("board/14d_0", SAY, 1.1)]
 render(out, STOP, sounds, want)
