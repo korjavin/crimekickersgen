@@ -34,7 +34,7 @@ from mathutils.bvhtree import BVHTree
 from sets import street
 from sets.street import INKY, cube, empty, join, lathe, light, moved, parts, patch, pour, prism, ridge, snow
 
-LOOK = {"night": ((1.02, .90, .72), (.44, .47, .72, .004, .006, .018), (.12, .14, .32, .003, .005, .018)),
+LOOK = {"night": ((1.08, .82, .50), (.30, .34, .60, .003, .005, .016), (.075, .09, .24, .002, .004, .015)),
         "sunrise": ((1.03, .95, .93), (.80, .66, .78), (.62, .50, .66, .01, .0, .01)),
         "news": ((1.05, .86, .74), (.62, .52, .70), (.42, .34, .52, .01, .0, .02))}
 WATER, LOW, DROP, TOP = -2.5, -1.7, 5.0, 11.0

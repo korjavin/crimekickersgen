@@ -568,6 +568,45 @@ class Wind:
             _key(o, frame, hide_render=not show)
 
 
+class Breath(Wind):
+    """A curl of air at a mouth, about .3 long; shaky=True: jagged, that person lies. at(frame, amount, *mouth(hero, M, W)) on every frame."""
+
+    def __init__(self, shaky=False, size=1.0, seed=0, name="breath"):
+        def calm(i):                                                       # out, up, and round like a fern
+            line = [Vector((0, -.17 * v, .03 * v * v + .012 * i * v)) for v in (x / 9 for x in range(10))]
+            turn = [(1.45 * math.pi * x / 14, .055 * (1 - .55 * x / 14)) for x in range(1, 15)]
+            return [p * size for p in line + [Vector((0, -.17 - r * math.sin(t), .03 + .055 + .012 * i - r * math.cos(t))) for t, r in turn]]
+        jag = lambda i: [Vector((0, -.34 * v, .06 * v + .045 * i * v + (.034 if j % 2 else -.034) * min(1, 5 * v))) * size for j, v in enumerate(x / 16 for x in range(17))]
+        super().__init__([(jag if shaky else calm)(i) for i in (-1, 0, 1)], .012 * size, .8 if shaky else .45, .8, seed, name=name)
+
+    def at(self, frame, amount, point=None, turn=0.0):
+        super().at(frame, amount)
+        if point is not None:
+            _key(self.root, frame, location=point, rotation_euler=(0, 0, turn))
+
+
+def mouth(hero, M, W, off=.05, aside=1.1):
+    """aside: the curl blows that much to the side, so that a camera in front of the face sees its shape and not its end (- : other side).
+    Returns (place just before the lips, turn about z) in the room, from the bones M and the hero's space W that s09_common.put returns."""
+    head = W @ M["head"] @ hero.rig.data.bones["head"].matrix_local.inverted()
+    way = head.to_3x3() @ Vector((0, -1, 0))
+    o = hero.face.parts["mouth"]
+    corners = [Vector(v.co) for v in o.data.vertices]
+    return head @ (sum(corners, Vector()) / len(corners)) + way.normalized() * off, math.atan2(way.x, -way.y) + aside
+
+
+class Thread(Wind):
+    """One thin thread of air along points in the room. at(frame, head, tail=0): the part of the way (0..1) that is there; it trembles a little."""
+
+    def __init__(self, points, width=.016, name="thread"):
+        super().__init__([[Vector(p) for p in points]], width, name=name)
+
+    def at(self, frame, head, tail=0.0):
+        for i, (o, _, thick, _) in enumerate(self.lines):
+            _key(o.data, frame, bevel_factor_start=min(tail, .999), bevel_factor_end=max(head, tail + .001), bevel_depth=thick * (1 + .18 * math.sin(frame * .9)))
+            _key(o, frame, hide_render=head - tail < .002)
+
+
 # ---------- 5. what Windman sees ----------
 
 class Sight:
