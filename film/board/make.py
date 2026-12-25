@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Storyboard film: make.py [shot id ...]. Draws missing pictures, records missing lines, writes out/film/board.mp4. No arguments: everything.
+"""Storyboard film: make.py [two] [shot id ...]. Draws missing pictures, records missing lines, writes out/film/board.mp4 (two: out/film2/board.mp4). No ids: everything.
 A changed description redraws only its own picture; pictures that use it as a reference stay."""
 import json, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from audio import AT, END, FX, MUSIC
-from shots import N as NARRATOR
-from shots import SHOTS, STYLE, WHO
+
+TWO = sys.argv[1:2] == ["two"]
+if TWO:
+    del sys.argv[1]
+    from audio_two import AT, END, FX, MADE, MUSIC
+    from shots_two import N as NARRATOR
+    from shots_two import SHOTS, STYLE, WHO
+else:
+    from audio import AT, END, FX, MUSIC
+    from shots import N as NARRATOR
+    from shots import SHOTS, STYLE, WHO
+    MADE = {}                                # sounds that a script made: name -> seconds
 
 HERE = Path(__file__).resolve().parent
-FILM, PICS, OUT = HERE.parent, HERE / "pics", HERE.parent.parent / "out/film/board"
+FILM, PICS, OUT = HERE.parent, HERE / "pics", HERE.parent.parent / ("out/film2/board" if TWO else "out/film/board")
 PICS.mkdir(exist_ok=True), OUT.mkdir(parents=True, exist_ok=True)
 IDS = [s[0] for s in SHOTS]
 assert len(set(IDS)) == len(IDS)
@@ -26,7 +35,7 @@ def run(*cmd):
 def draw(shot):
     name, refs, text = shot[0], shot[1].split(), shot[2]
     for r in refs:
-        assert r in WHO or IDS.index(r) < IDS.index(name), (name, r)
+        assert r in WHO or (IDS.index(r) < IDS.index(name) if r in IDS else (PICS / (r + ".png")).exists()), (name, r)
     if not text:                                             # the reference itself, full screen
         shutil.copy(FILM / WHO[refs[0]][0], PICS / (name + ".png"))
         return
@@ -74,7 +83,7 @@ def clip(i, name, frames):
 want = [s for s in SHOTS if not sys.argv[1:] or s[0] in sys.argv[1:]]
 level = {}
 for s in SHOTS:
-    level[s[0]] = 1 + max([level[r] for r in s[1].split() if r not in WHO], default=-1)
+    level[s[0]] = 1 + max([level.get(r, -1) for r in s[1].split() if r not in WHO], default=-1)
 bad = []
 for n in range(max(level.values()) + 1):                       # a place first, then the shots that refer to it
     with ThreadPoolExecutor(8) as pool:
@@ -107,7 +116,7 @@ if len(want) == len(SHOTS):
             track = min(free, key=free.get)
             a = max(start[i] + round(at * 24), free[track])        # sounds on one track must not cut each other
             plan["sound"][track]["clips"].append([str(FILM / f"sound/board/fx/{name}.mp3"), a, None])
-            free[track] = a + round(FX[name][0] * 24) + 2
+            free[track] = a + round((MADE.get(name) or FX[name][0]) * 24) + 2
     (OUT / "timeline.json").write_text(json.dumps(plan))
     run(sys.executable, FILM / "cut.py", OUT / "timeline.json", OUT.with_suffix(".mp4"))
     print(f"{len(SHOTS)} shots, {t / 24 / 60:.1f} min")
