@@ -29,6 +29,7 @@ SCENES = {                                                                # scen
     "17": ["s17_dinner table", "s17_scrap", "s17_ocean", "s17_hall", "s17_dinner phone", "s17_card"],
 }
 TWO = {                                                                   # film two, in the same way; scenes join the list as they are built
+    "208": ["s208_boss box", "s208_boss robot"],
 }
 
 
@@ -42,7 +43,7 @@ def blender(script, d, args, half):
     d.mkdir(parents=True, exist_ok=True)
     with open(d / "log.txt", "w") as log:
         with GATE:                                                         # never more than three on this computer, whoever started them
-            while len(subprocess.run(["pgrep", "-f", "MacOS/Blender -b"], capture_output=True, text=True).stdout.split()) >= 3:
+            while len(subprocess.run(["pgrep", "-f", "^/Applications/Blender.app/Contents/MacOS/Blender -b"], capture_output=True, text=True).stdout.split()) >= 3:
                 time.sleep(3)
             run = subprocess.Popen(["blender", "-b", "--python-exit-code", "1", "--python", f"scenes/{script}.py", "--", str(d), *args, *(["half"] if half else [])],
                                    cwd=FILM, stdout=log, stderr=subprocess.STDOUT)
@@ -79,6 +80,7 @@ def main():
                 if blender("s01_advert", work / "advert", [who], False):
                     sys.exit(f"advert {who} failed, see {work}/advert/log.txt")
                 (work / "advert" / f"{who}.done").touch()
+    out.mkdir(parents=True, exist_ok=True)
     bad = []
     with ThreadPoolExecutor(3) as pool:
         waiting = {n: [pool.submit(part, (n, i, p, work, half)) for i, p in enumerate(scenes[n], 1)] for n in todo}
