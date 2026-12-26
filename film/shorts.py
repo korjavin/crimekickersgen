@@ -88,6 +88,6 @@ if __name__ == '__main__':
            (3.8,5.25,'Always. No exceptions!'),(5.25,8.5,'Sticker. Item. Box.'),
            (8.5,10,'Ladies and gentlemen,'),(10,11,'a runaway item!'),(11,12.25,'Robot, collect it!'),
            (15.25,16.75,'He is not an item!'),(16.75,19,'He is my dad!')])
-    promo('primm-v2',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
-          [(70,73,630),(73,74.9,48),(74.9,77,300),(77,80.625,460)],
-          [(0.375,2.7,'Primm walks through walls.'),(7.8,10.5,'Not through steel.')])
+    promo('primm-v3',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
+          [(70,73,630),(73,73.625,48),(75.75,80.625,460)],
+          [(0.375,2.7,'Primm walks through walls.'),(5.675,8.35,'Not through steel.')])
