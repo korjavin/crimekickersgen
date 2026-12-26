@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Storyboard film: make.py [two | three] [shot id ...]. Draws missing pictures, records missing lines, writes out/film/board.mp4 (two: out/film2/board.mp4). Film three needs audio_three.py and shots_three.py, in the form of those of film two. No ids: everything.
+"""Storyboard film: make.py [two | three | four] [shot id ...]. Draws missing pictures, records missing lines, writes out/film[N]/board.mp4. The film name selects the matching audio and shots modules. No ids: everything.
 A changed description redraws only its own picture; pictures that use it as a reference stay."""
 import importlib, json, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-FOLDER = {"two": "film2", "three": "film3"}.get("".join(sys.argv[1:2]), "film")
+FOLDER = {"two": "film2", "three": "film3", "four": "film4"}.get("".join(sys.argv[1:2]), "film")
 WORD = "" if FOLDER == "film" else "_" + sys.argv.pop(1)
 audio, shots = importlib.import_module("audio" + WORD), importlib.import_module("shots" + WORD)
 AT, END, FX, MUSIC, MADE = audio.AT, audio.END, audio.FX, audio.MUSIC, getattr(audio, "MADE", {})        # MADE: sounds that a script made, name -> seconds
