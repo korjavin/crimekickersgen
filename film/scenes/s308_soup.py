@@ -232,6 +232,28 @@ def ladle_at(spoon, h, M, W, f, target, roll=0, k="L"):
         rotation_euler=turn.to_euler(), scale=(size,)*3)
 
 
+def lifeline(bot, f, a, r, at, release=0):
+    # A flat row of fingertips for Tiebi to hang from. The palm magnet
+    # sits higher than the ends of the extended fingers.
+    return metal(bot, f, a, r, "R", V(at)+V((0,.086,.512+.31*release)),
+                 (0,-.17,-1), (0,1,-.17), -1, 1-release)
+
+
+def fingertip(M, W):
+    return W @ M["grip2.R"] @ V((0,.036,0))
+
+
+def hanging(t, f, a, r, W, tip, hold, swing):
+    for k, side in zip("LR",(1,-1)):
+        point = tip + V((.03*side,-.012,.013))
+        a = reach(t, f, a, r, W, k, point, hold, (0,.4,1), (-side,0,0))
+        hands.shape(t,k,hold=.92*hold,open=.75*(1-hold))
+        if swing:
+            a["thigh."+k] = (side*.135, swing*(.25*side+.26), -1)
+            a["shin."+k] = (side*.12, swing*(.16*side+.49), -1)
+    return a
+
+
 def box(b, frames, half):
     _, cam = scene(half)
     bot, t, pho = rtv02.build(), tiebi.build(), phoboman.build()
@@ -256,14 +278,17 @@ def box(b, frames, half):
                 if n.endswith(k) and not n.startswith("foot"):
                     a[n] = val
         target = V((5.17, -.72, .55*(1-down)))
-        a = metal(bot, f, a, r, "R", target-location+V((.042, .046, .17)), (-.15, -.4, -1), (-1, -.4, .1),
-                  .06-.96*ease(f, 28, 43), 1-ease(f, 37, 61))
+        free = ease(f,51,74)
+        a = lifeline(bot, f, a, r, target-location+UP*(.32*ease(f,36,51)), free)
         a = metal(bot, f, a, r, "L", (.64, -.56, 1.15-.33*sit), (-.2, -.8, .55-.85*sit), (-1, 0, -.05))
         a["head"] = Zt(.54-.96*ease(f, 13, 30)-.49*sit) @ X(.42-.24*sit)
         M, W = put(bot, f, a, r, location, 0)
         marked(bot, M, W, f, tag, strip)
         p = target + V((-.83, -.73, 0))*ease(f, 112, 175)
-        yaw = .64-1.42*ease(f, 108, 146)+1.88*ease(f, 216, 242)
+        tip = fingertip(M,W)
+        p = p.lerp(tip - V((0,.025,.285)),1-ease(f,21,32))
+        p.z=max(0,p.z)
+        yaw = .64*ease(f,33,49)-1.42*ease(f, 108, 146)+1.88*ease(f, 216, 242)
         gaze = (5.9, -.6, 1.8) if f < 130 or f > 234 else (3.4, -.6, 1.06)
         a, r = stand(t, f, where(p, yaw, size), gaze, .03)
         for k, side in zip("LR", (1, -1)):
@@ -272,6 +297,8 @@ def box(b, frames, half):
             hands.shape(t, k, open=.8)
             step = ease(f, 112, 175)
             a["thigh."+k] = (side*.07, .35*side*math.sin(step*math.tau*2), -1)
+        if f<=48:
+            a=hanging(t,f,a,r,where(p,yaw,size),tip,1-ease(f,31,42),1-down)
         put(t, f, a, r, p, yaw, size)
         t.face.set(f, smile=ease(f, 26, 45)*(1-ease(f, 126, 150)))
         a, r, spot, turn = walk.at(f)
@@ -285,7 +312,7 @@ def box(b, frames, half):
         ladle_at(spoon, pho, M, W, f, W @ V((.35, -.48, 1.14)))
         key(cup, f, location=W @ V((-.42, -.28, .63)), rotation_euler=(0, 0, turn))
         if f < 49:
-            shot(cam, f, (4.42, -3.72, 1.17), (5.64, -.57, .90-.21*down), 36)
+            shot(cam, f, (4.86, -2.54-.68*down, .60), (5.35, -.68, .69-.38*down), 45)
         elif f < 173:
             shot(cam, f, (p.x+.30, p.y-1.11-1.18*b.along(f), .18), p+UP*size, 36)
         else:

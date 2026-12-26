@@ -9,7 +9,7 @@ from sets import harbour
 from heroes import tiebi, rtv02
 from s07_people import tips
 from s304_merge import metal
-from s308_soup import label, marked, band, squat
+from s308_soup import label, marked, band, squat, lifeline, fingertip, hanging
 from three_common import Board, carton, flaps, pier, item
 from scene import shot, key, ease, jumps, render, lerp
 from two_common import parse, span, put, where, stand, reach, X, Zt, moods
@@ -97,28 +97,32 @@ else:
     kit.clean_light()
     for f in frames:
         n,u=b.cut(f),b.along(f)
-        down=ease(f,95,142)
-        lift=ease(f,138,182)
-        a,r=squat(bot,f,.48*down,.15*down,.47*down)
+        down=ease(f,83,128)
+        lift=ease(f,132,161)
+        a,r=squat(bot,f,.48*down+.22*(down-lift),0,.47*down)
         case.location=(6,-.70,.004)
-        flaps(case,f,ease(f,113,139))
+        flaps(case,f,ease(f,91,117))
         point=V((.16+.48*ease(f,2,68),-.59,1.26+.54*ease(f,12,74)-.65*down))
         a=metal(bot,f,a,r,"L",point,(0,-.1,1),(-.2,-1,0),-1)
-        p=V((6-.83*ease(f,151,185),-.72,.05+.53*lift))
-        a=metal(bot,f,a,r,"R",p-centre+V((.042,.046,.17)),(-.15,-.4,-1),(-1,-.4,.1),.06,ease(f,95,136))
+        cross=ease(f,155,187)
+        p=V((6-.83*cross,-.72,.035+.515*lift+.06*math.sin(math.pi*cross)))
+        a=lifeline(bot,f,a,r,p-centre+V((0,0,.62*(1-ease(f,108,130)))),1-ease(f,86,111))
         a["head"]=Zt(.64-1.03*down) @ X(.40+.09*down)
         M,W=put(bot,f,a,r,centre,0)
         marked(bot,M,W,f,tag,strip)
-        a,r=stand(dad,f,where(p,.64,.14),(6,-.6,1.9))
-        for k,side in zip('LR',(1,-1)):
-            a['thigh.'+k]=(side*.14,.16*math.cos(.23*f),-1)
-        put(dad,f,a,r,p,.64,.14)
+        tip=fingertip(M,W)
+        hold=ease(f,120,131)
+        p=p.lerp(tip-V((0,.025,.285)),hold)
+        body=where(p,0,.14)
+        a,r=stand(dad,f,body,tip)
+        a=hanging(dad,f,a,r,body,tip,hold,math.sin(cross*math.pi)+.35*lift)
+        put(dad,f,a,r,p,0,.14)
         if n=='307d':
             pt=V(tag.location)
             shot(cam,f,pt+V((-.16,-.6,.1)),pt,54)
         elif n=='307e':
             shot(cam,f,(6.6,-3.23+.46*u,1.71),(6.25,-.16,1.59),49)
         else:
-            shot(cam,f,(5.37,-2.75,.78),p+V((0,.01,.15)),47)
+            shot(cam,f,(5.65,-2.32,1.31-.62*lift),p+V((0,.01,.19)),50)
     jumps(cam,cam.data,bot.rig,dad.rig)
 render(out,b.stop,b.sounds,want)
