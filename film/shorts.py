@@ -113,3 +113,10 @@ if __name__ == '__main__':
     promo('switch',('ONE WALL.','ONE SWITCH.'),'#bc9aff',
           [(553.75,555.5,80),(555.5,557,380),(557,562.5,488),(562.5,563.875,420)],
           [(6.125,8.125,'No steel. No problem.')])
+
+    # Alternate Pho-boman cut: lunch becomes a hero with an appetite.
+    promo('lunch',('WHEN YOUR LUNCH','GETS HUNGRY'),'#ffb543',
+          [(36.875,40,758),(40,42.375,828),(47,50.625,495),(423.5,427.25,420)],
+          [(1.125,2.4,'Lunch.'),(3.25,5.375,'Madame! Wrong floor!'),
+           (6.75,7.875,'The soup became'),(7.875,9.125,'somebody, too.'),
+           (9.625,10.5,'Hmm.'),(10.5,12,'Dinner.')])
