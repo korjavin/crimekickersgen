@@ -19,6 +19,9 @@ if t.part in ('pedal','leave'):
         steam=fx.Steam(.095,.33,15,7)
     else:
         p,h,w,m,r=t.actors('PFWMR')
+        from two_common import WALK
+        gait=rtv02.Gait(r,WALK)
+        y_start=gait.at(.85)[1].y
         strolls=[Stroll(o,(x,.074,0),(-2.87,.55,0),74,.72) for o,x in [(h,-1.69),(w,-.61),(p,.54)]]
     chase.gallery(-4.26,3,y=1,rail=None if first else -1.32)
     sign,foot=chase.pedal()
@@ -33,12 +36,19 @@ if t.part in ('pedal','leave'):
     food=potato()
     drawer=chase.drawer()
 elif t.part=='family':
-    h,r,g=t.actors('FRJ')
+    h,r=t.actors('FR')
+    g=children._figure('parent',children.ADULT,'#c6865b','#3e2935','#418888','#e29a5c','#634c55','long','cardigan',adult=True)
     child=children.build(1)
     kitchen()
     sill()
     ice=chase.fridge()
     ice.location=(1.34,.59,0)
+    def door():
+        box(-.405,0,1.005,.81,.068,1.85,'#fcfcf5')
+        box(-.705,-.067,1.206,.043,.083,.428,'#849dac')
+        box(-.405,-.037,1.395,.805,.014,.026,'#848895')
+        box(-.216,-.042,1.663,.133,.018,.157,'#f57c62')
+    panel=group('family.fridge.door',door,(1.745,.165,0))
     wraps=[egg((0,0,0),(.339,.276,.59),wine),egg((0,0,0),(.266,.232,.392),'#e29636')]
     snow=[egg((0,0,0),(.019,.011,.014),'*#edfaff',0) for i in range(45)]
 else:
@@ -73,17 +83,16 @@ for f in t.frames:
         key(food,f,location=ball,rotation_euler=(0,fly*9,0))
         if first: steam.at(f,.52,ball+up*.04)
         if n in 'ad':
-            away=ease(f,9,65)
-            turn=2.49 if first else 1.48
-            pos=V((.963,1.47,0)) if first else V((2.91+3.41*away,-.17,0))
+            turn=2.49 if first else pi/2
+            arm,root=(dict(r.hang),V()) if first else gait.at(.85+(f-1)/29)
+            pos=V((.963,1.47,0)) if first else V((2.91+y_start-root.y,-.17,0))
+            root.y=0
             shove=.5-.5*math.cos(f*.17) if first else .25
-            base=V((0,-.553-.167*shove,.98+.056*shove))
+            base=root+V((0,-.553-.167*shove,.98+.056*shove))
             key(drawer,f,location=where(pos,turn) @ base,rotation_euler=(0,0,turn))
-            arm=dict(r.hang)
             for s,k in ((1,'L'),(-1,'R')):
-                arm=metal(r,f,arm,V(),k,base+V((s*.36,0,.127)),(0,-1,0),(-s,0,0),-.4)
-                if not first: arm['thigh.'+k]=X(.35*s*math.sin(f*.33))
-            put(r,f,arm,V(),pos,turn)
+                arm=metal(r,f,arm,root,k,base+V((s*.36,0,.127)),(0,-1,0),(-s,0,0),-.4)
+            put(r,f,arm,root,pos,turn)
             rtv02.scan(r,f,glow=.94,spot=.54*math.sin(.13*f))
         else: key(drawer,f,location=off)
         if n in 'ab':
@@ -129,16 +138,22 @@ for f in t.frames:
                 pose(who,f,pos,turn,(-3,1.95,1.18),goals,base=(a,root))
             t.shot((-.32-2.27*u,-4.47,1.91),(-.51-2.11*u,.135,1.05),45)
     elif n=='f':
-        t.cut(f,V(),'FRJ')
-        pose(h,f,(-.84,-3.07,0),2.75,(0,0,1.31))
+        t.cut(f,V(),'FR')
+        pose(h,f,(-1.07,-3.07,0),2.75,(0,0,1.31))
         for i,who in enumerate((g,child)):
             x=-1.263+i*.492+.014*math.sin(.99*f+i)
             y=.238-i*.29
             z=1.399-i*.544
             pose(who,f,(x,y,0),.29,(.21,0,1.75),tilt=.023*math.sin(.83*f))
             key(wraps[i],f,location=(x,y-.057,z-(.486 if not i else .268)))
-        a=metal(r,f,dict(r.hang),V(),'L',(.583,-.55,1.26),(0,-1,0),(-1,0,0),.24)
-        put(r,f,a,V(),(.179,.235,0),1.03+.41*ease(f,15,62))
+        pull=ease(f,15,62)
+        angle=1.46*pull
+        key(panel,f,rotation_euler=(0,0,angle))
+        yaw=1.54-.622*pull
+        spot=V((.207+.353*pull,.235-.353*pull,0))
+        grip=where(panel.location,angle) @ V((-.705,-.067,1.207))
+        a=metal(r,f,dict(r.hang),V(),'R',where(spot,yaw).inverted() @ grip,(0,-1,0),(1,0,0),.24)
+        put(r,f,a,V(),spot,yaw)
         rtv02.scan(r,f,glow=.95,spot=.64*math.sin(f*.12))
         for i,o in enumerate(snow):
             q=(i*.279+f*.023)%1
