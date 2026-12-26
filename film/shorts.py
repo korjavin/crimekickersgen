@@ -91,3 +91,10 @@ if __name__ == '__main__':
     promo('primm-v3',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
           [(70,73,630),(73,73.625,48),(75.75,80.625,460)],
           [(0.375,2.7,'Primm walks through walls.'),(5.675,8.35,'Not through steel.')])
+    promo('windman',('HE SEES WITH','THE WIND'),'#82e5ff',
+          [(56.625,68,380)],
+          [(0.25,1.55,'Windman is blind.'),(1.55,3.55,'The wind shows him everything.'),
+           (6.375,8.25,'Except in steam.')])
+    promo('pho-boman',('HIS ONE WEAKNESS?','ICE CREAM.'),'#ffb543',
+          [(80.875,94.25,240)],
+          [(0.375,2.5,'Pho-boman is always hot.'),(8.125,10,'Until he is not.')])
