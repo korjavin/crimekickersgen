@@ -89,7 +89,7 @@ def main():
         end = max(b + REST, a + LEAST, a + len(t) / 17)                    # 17 letters a second can be read easily
         end = min(end, said[i + 1][0] - .08 if i + 1 < len(said) else start)
         assert end > b - .15, f"two lines at once: {t}"
-        text.append(f"{i + 1}\n{stamp(a)} --> {stamp(end)}\n{rows(t)}\n")
+        text.append(f"{i + 1}\n{stamp(a)} --> {stamp(end)}\n{rows(t.replace("Tybee", "Tiebi"))}\n")
     srt.write_text("\n".join(text))
     print(len(said), "subtitles", srt)
 
