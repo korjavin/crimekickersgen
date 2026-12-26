@@ -60,7 +60,13 @@ def promo(name, headline, accent, cuts, captions):
             audio = 'atrim=start=2.25:duration=5,asetpts=PTS-STARTPTS,' if reaction else ''
             # Keep the truck and Pho-boman in the same frame.
             framing = (f'crop=1440:1080:{x}:0,scale=1080:810,pad=1080:1080:0:134:0x10152d'
-                       if name == 'truck' else f'crop=1080:1080:{x}:0')
+                       if name == 'truck' or (name == 'fridge' and i in (1, 4)) else f'crop=1080:1080:{x}:0')
+            if name == 'fridge' and i == 3:
+                framing = 'crop=628:628:744:124,scale=1080:1080'
+            if name == 'gastro' and i == 1:
+                framing = f'crop=1260:1080:{x}:0,scale=1080:926,pad=1080:1080:0:76:0x10152d'
+                # Finish the slogan on the TV before cutting to the live demo.
+                video = 'trim=end_frame=157,tpad=stop_mode=clone:stop=5,'
             filters += [f'[{i}:v]{video}{framing},setsar=1,setpts=PTS-STARTPTS[v{i}]',
                         f'[{i}:a]{audio}afade=in:d=0.025,afade=out:st={t-.05}:d=0.05,asetpts=PTS-STARTPTS[a{i}]']
             streams += f'[v{i}][a{i}]'
@@ -129,3 +135,13 @@ if __name__ == '__main__':
           [(201,205.875,285),(207,208.25,220),(214.875,217.375,48),(224.125,229.375,472)],
           [(0.2,1.8,'A truck without a driver.'),(1.8,2.7,'A bus with'),(2.7,4.1,'twenty-six children.'),
            (11.75,13.625,'It took four of them.')])
+
+    # Fridge drawing and in-world TV spot
+    promo('fridge',('SHE DREW','HER HEROES'),'#ffbd61',
+          [(625,628,212),(628,631.25,422),(631.25,633,744),(633.125,636,200)],
+          [(5.3,6.6,'That is you.')])
+    promo('gastro',('GASTRODEFENSE','PRESENTS'),'#ff8138',
+          [(0,6.75,242),(450.375,454.875,742)],
+          [(0.2,1.3,'For twenty years,'),(1.3,2.7,'we have fed your children!'),
+           (2.7,4.1,'Now, we protect them!'),(4.1,5.3,'GastroDefense.'),
+           (5.3,6.75,'Hot meals, cold justice.'),(6.875,10.125,'Sticker. Item. Box.')])
