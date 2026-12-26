@@ -98,3 +98,18 @@ if __name__ == '__main__':
     promo('pho-boman',('HIS ONE WEAKNESS?','ICE CREAM.'),'#ffb543',
           [(80.875,94.25,240)],
           [(0.375,2.5,'Pho-boman is always hot.'),(8.125,10,'Until he is not.')])
+
+    # Round two: a different teammate makes the rescue possible.
+    promo('keyhole',('WHO NEEDS','A KEY?'),ORANGE,
+          [(170,179.75,472)],
+          [(0.625,2.5,'Steel stopped Primm.'),(2.7,3.8,'Marcel went through'),(3.8,5.1,'the keyhole.')])
+    promo('rescue',('A FROZEN HERO','TO GO'),'#ffb543',
+          [(160.25,165,420),(165,168.75,390)],
+          [(3.75,5.2,'Pho-boman froze.'),(5.2,6.85,'Primm carried him.')])
+    promo('steam',('THE ROBOTS','CAN’T SEE!'),'#82e5ff',
+          [(537.5,540.375,470),(540.375,546.75,380)],
+          [(0.9,2.75,'Steam blinds a robot.'),(2.75,4.85,'It blinds Windman, too.'),
+           (5,7,'That is what friends are for.')])
+    promo('switch',('ONE WALL.','ONE SWITCH.'),'#bc9aff',
+          [(553.75,555.5,80),(555.5,557,380),(557,562.5,488),(562.5,563.875,420)],
+          [(6.125,8.125,'No steel. No problem.')])
