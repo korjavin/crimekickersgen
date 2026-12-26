@@ -15,12 +15,12 @@ AT.update({
     "305f": [("bubble", 0)], "306c": [("slap", 1.1)], "306ca": [("lock", .1)], "306da": [("lid", 0)],
     "306e": [("army", .2)], "306f": [("onebreath", 0)],
     "306g": [("reply", 1.4), ("reply", 2.1)], "307b": [("tap", 0)],
-    "307c": [("phase", 0)], "307d": [("slap", .1)], "308aa": [("grow", 0)], "308b": [("clang", 1)],
+    "307c": [("phase", 0)], "307ca": [("slap", .6)], "308aa": [("grow", 0)], "308b": [("clang", 1)],
     "308ba": [("pour", 0)], "308bb": [("split", 0)], "308ca": [("thread", 0)],
     "308c": [("tap", 0)], "308d": [("wind", .1)], "308e": [("pour", 0), ("flash", 1.5)],
     "308ea": [("split", 0)], "308eb": [("phase", 0)], "308h": [("sea", 0)], "309b": [("slap", .3)], "309c": [("lid", 2.3)],
     "309d": [("sea", 0)], "310a": [("gulls", 0)], "310d": [("gulls", .8)],
-    "311a": [("tap", 1)],
+    "311a": [("tap", 1)], "311c": [("lock", 0)], "311e": [("spark", .5)],
 })
 new = {"reply": (1.6, "Exactly two distinct hollow knuckle knocks on a cardboard lid, separated by half a second of silence, close dry sound")}
 FX = {name: (first | second | new)[name] for cues in AT.values() for name, _ in cues}
