@@ -1,0 +1,88 @@
+"""Build vertical promos and channel art from the local finished master. Requires ffmpeg and rsvg-convert."""
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+from xml.sax.saxutils import escape
+
+OUT = Path(__file__).resolve().parents[1] / "out" / "shorts"
+INK, PAPER, ORANGE = "#10152d", "#fff4d8", "#ff802b"
+
+
+def label(x, y, size, words, color=PAPER, angle=0):
+    return (f'<text transform="translate({x} {y}) rotate({angle})" text-anchor="middle" '
+            f'font-family="Impact, sans-serif" font-size="{size}" fill="{color}">{escape(words)}</text>')
+
+
+def art(path, w, h, content):
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">
+    <defs><pattern id="dot" width="17" height="17" patternUnits="userSpaceOnUse">
+    <circle cx="6" cy="6" r="3" fill="#262b4e"/></pattern></defs>
+    <rect width="100%" height="100%" fill="{INK}"/><rect width="100%" height="100%" fill="url(#dot)"/>
+    {content}</svg>'''
+    run(["rsvg-convert", "-o", str(path)], input=svg.encode(), check=True)
+
+
+def banner():
+    art(OUT / "banner.png", 2560, 1440, f'''
+    <path fill="{ORANGE}" d="M0 0H890L390 350 700 285 0 655ZM2560 1440H1670L2170 1090 1860 1155 2560 785Z"/>
+    <path fill="#52d7e5" d="M0 725L640 335 0 820ZM2560 715L1920 1105 2560 620Z"/>
+    <g transform="rotate(-4 1280 720)">
+    {label(1130,770,195,'CRIME KICKERS', '#b73425')}
+    {label(1120,756,195,'CRIME KICKERS')}
+    {label(1120,843,60,'AN ORIGINAL ANIMATED SERIES','#52d7e5')}
+    </g>
+    <g transform="translate(1855 687) rotate(10)">
+    <rect x="-139" y="-89" width="278" height="178" rx="12" fill="{ORANGE}"/>
+    <rect x="-130" y="-80" width="260" height="160" fill="none" stroke="{INK}" stroke-dasharray="9 6" stroke-width="3"/>
+    {label(0,39,106,'ITEM',INK)}</g>''')
+
+
+def promo(name, headline, accent, cuts, captions):
+    with TemporaryDirectory() as tmp:
+        base = Path(tmp) / 'frame.png'
+        art(base, 1080, 1920, f'''
+        <path fill="{accent}" d="M0 0H520L0 128ZM1080 1920H560L1080 1792Z"/>
+        {label(518,226,88,headline[0],PAPER,-3)}
+        {label(518,352,123,headline[1],accent,-3)}
+        <path stroke="{accent}" stroke-width="12" d="M0 404H1080M0 1484H1080"/>
+        {label(510,1692,46,'CRIME KICKERS   /   PART ONE',accent)}''')
+        args = ['ffmpeg','-loglevel','error','-y','-i',str(base)]
+        filters = []
+        streams = ''
+        duration = 0
+        for i,(start,end,x) in enumerate(cuts,1):
+            t = end-start
+            args += ['-ss',str(start),'-t',str(t),'-i',str(OUT.parent/'film'/'film.mp4')]
+            filters += [f'[{i}:v]crop=1080:1080:{x}:0,setsar=1,setpts=PTS-STARTPTS[v{i}]',
+                        f'[{i}:a]afade=in:d=0.025,afade=out:st={t-.05}:d=0.05,asetpts=PTS-STARTPTS[a{i}]']
+            streams += f'[v{i}][a{i}]'
+            duration += t
+        filters += [streams+f'concat=n={len(cuts)}:v=1:a=1[m][audio]',
+                    '[m]pad=1080:1920:0:404[p]',
+                    r'[0:v]format=rgba,geq=r=r(X\,Y):g=g(X\,Y):b=b(X\,Y):a=255*not(between(Y\,404\,1483))[mask]',
+                    '[p][mask]overlay[panel]']
+        prev = 'panel'
+        for j,(start,end,words) in enumerate(captions):
+            sub = Path(tmp)/f'{j}.png'
+            run(['rsvg-convert','-o',str(sub)],input=(f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="120">'+label(506,84,66,words)+'</svg>').encode(),check=True)
+            args += ['-i',str(sub)]
+            filters.append(f"[{prev}][{len(cuts)+1+j}:v]overlay=0:1488:enable='gte(t,{start})*lt(t,{end})'[s{j}]")
+            prev = f's{j}'
+        run(args+['-filter_complex',';'.join(filters),'-map',f'[{prev}]','-map','[audio]','-t',str(duration),
+                  '-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',
+                  '-movflags','+faststart',str(OUT/f'{name}.mp4')],check=True)
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True,exist_ok=True)
+    banner()
+    promo('dad',('MY DAD IS A','PACKAGE?'),ORANGE,
+          [(445.25,446,840),(446,450.5,330),(450.5,453.75,580),(467.5,469,345),
+           (469,471.25,650),(471.25,473,740),(476.5,481.5,425)],
+          [(0.75,2.5,'Whoever wears the sticker'),(2.5,3.8,'goes into the box!'),
+           (3.8,5.25,'Always. No exceptions!'),(5.25,8.5,'Sticker. Item. Box.'),
+           (8.5,10,'Ladies and gentlemen,'),(10,11,'a runaway item!'),(11,12.25,'Robot, collect it!'),
+           (15.25,16.75,'He is not an item!'),(16.75,19,'He is my dad!')])
+    promo('primm',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
+          [(70,73,630),(73,74.9,48),(74.9,77,300),(77,81.25,460)],
+          [(0.375,2.7,'Primm walks through walls.'),(7.8,10.5,'Not through steel.')])
