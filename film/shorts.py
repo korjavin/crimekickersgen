@@ -52,9 +52,14 @@ def promo(name, headline, accent, cuts, captions):
         duration = 0
         for i,(start,end,x) in enumerate(cuts,1):
             t = end-start
-            args += ['-ss',str(start),'-t',str(t),'-i',str(OUT.parent/'film'/'film.mp4')]
-            filters += [f'[{i}:v]crop=1080:1080:{x}:0,setsar=1,setpts=PTS-STARTPTS[v{i}]',
-                        f'[{i}:a]afade=in:d=0.025,afade=out:st={t-.05}:d=0.05,asetpts=PTS-STARTPTS[a{i}]']
+            # Keep the daughter's voice continuous over her approach and her father's reaction.
+            reaction = name == 'dad-v2' and i == len(cuts)
+            seek = 474.25 if reaction else start
+            args += ['-ss',str(seek),'-t',str(8.5 if reaction else t),'-i',str(OUT.parent/'film'/'film.mp4')]
+            video = "select='lt(n,72)+gte(n,156)',setpts=N/24/TB," if reaction else ''
+            audio = 'atrim=start=2.25:duration=5,asetpts=PTS-STARTPTS,' if reaction else ''
+            filters += [f'[{i}:v]{video}crop=1080:1080:{x}:0,setsar=1,setpts=PTS-STARTPTS[v{i}]',
+                        f'[{i}:a]{audio}afade=in:d=0.025,afade=out:st={t-.05}:d=0.05,asetpts=PTS-STARTPTS[a{i}]']
             streams += f'[v{i}][a{i}]'
             duration += t
         filters += [streams+f'concat=n={len(cuts)}:v=1:a=1[m][audio]',
@@ -76,13 +81,13 @@ def promo(name, headline, accent, cuts, captions):
 if __name__ == '__main__':
     OUT.mkdir(parents=True,exist_ok=True)
     banner()
-    promo('dad',('MY DAD IS A','PACKAGE?'),ORANGE,
+    promo('dad-v2',('MY DAD IS A','PACKAGE?'),ORANGE,
           [(445.25,446,840),(446,450.5,330),(450.5,453.75,580),(467.5,469,345),
            (469,471.25,650),(471.25,473,740),(476.5,481.5,425)],
           [(0.75,2.5,'Whoever wears the sticker'),(2.5,3.8,'goes into the box!'),
            (3.8,5.25,'Always. No exceptions!'),(5.25,8.5,'Sticker. Item. Box.'),
            (8.5,10,'Ladies and gentlemen,'),(10,11,'a runaway item!'),(11,12.25,'Robot, collect it!'),
            (15.25,16.75,'He is not an item!'),(16.75,19,'He is my dad!')])
-    promo('primm',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
-          [(70,73,630),(73,74.9,48),(74.9,77,300),(77,81.25,460)],
+    promo('primm-v2',('HE WALKS THROUGH','WALLS. BUT...'),'#52d7e5',
+          [(70,73,630),(73,74.9,48),(74.9,77,300),(77,80.625,460)],
           [(0.375,2.7,'Primm walks through walls.'),(7.8,10.5,'Not through steel.')])
