@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Everything that is said in a finished film, with the speaker, as a page for the vault: lines.py <film.srt> "<page.md>" "<title>" [two]
+"""Everything that is said in a finished film, with the speaker, as a page for the vault: lines.py <film.srt> "<page.md>" "<title>" [two | three]
 Only lines that the .srt has: what was cut from the film is not part of the story."""
 import json, re, sys
 from pathlib import Path
 
-from film import FILM, SCENES, TWO
+from film import FILM, chosen
 
 WHO = {"EOJFUKycSxq73dLDpesB": "Рассказчик", "1YYTlNs7nGf3sEaTb78E": "Тайби", "Jessica": "Дочка", "Eric": "Начальник", "Petra": "Повариха", "Bill": "Фо-бомен",
        "Will": "Виндман", "Liam": "Примм", "Callum": "Робот", "Alice": "Учительница", "Daniel": "Диктор"}
@@ -13,7 +13,7 @@ plain = lambda t: " " + " ".join(re.sub(r"[^a-z]+", " ", re.sub(r"\[.*?\]|'", ""
 srt, page, title = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 heard = plain(re.sub(r"(?m)^\d+$|^.*-->.*$", "", srt.read_text()))
 rows, start = [], 0                                                         # start: where the scene begins in the words of the film
-for n, parts in (TWO if "two" in sys.argv else SCENES).items():
+for n, parts in chosen(sys.argv[4:]).items():
     ends = [start]
     code = "".join((FILM / "scenes" / f"{p}.py").read_text() for p in sorted({p.split()[0] for p in parts}))
     for meta in [*(FILM / "sound").glob("*.json"), *(FILM / "sound/board").glob("*.json")]:

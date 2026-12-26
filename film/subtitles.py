@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from film import FILM, SCENES, TWO
+from film import FILM, chosen
 
 R = 16000
 LINE, LEAST, REST = 42, 1.2, .35                                           # letters in a row; seconds a subtitle stays at least, and after the last word
@@ -64,7 +64,7 @@ def rows(text):
 def main():
     out, srt = Path(sys.argv[1]), Path(sys.argv[2])
     film, start, said, used = load(out / "film.mp4"), 0, [], set()
-    for n, parts in (TWO if "two" in sys.argv else SCENES).items():
+    for n, parts in chosen(sys.argv[3:]).items():
         clip = out / f"s{n}_full.mp4"
         long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)], capture_output=True, text=True, check=True).stdout)
         code = [(FILM / "scenes" / f"{p}.py").read_text() for p in sorted({p.split()[0] for p in parts})]
@@ -81,7 +81,8 @@ def main():
                 used.add(name)
                 said += [(start + at + a, start + at + b, t) for a, b, t in cues(letters)]
         start += long
-    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if f"board/{p.stem}" not in used and p.stem.startswith("2") == ("two" in sys.argv)))
+    number = next(iter(chosen(sys.argv[3:])))[0].replace("0", "1")            # ids of film two are 2xx, of film three 3xx, of film one 01 to 17
+    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if f"board/{p.stem}" not in used and (p.stem[0] if p.stem[:3].isdigit() else "1") == number))
     said.sort()
     stamp = lambda t: "{:02d}:{:02d}:{:02d},{:03d}".format(*(lambda m: (m // 3600000, m // 60000 % 60, m // 1000 % 60, m % 1000))(round(t * 1000)))
     text = []

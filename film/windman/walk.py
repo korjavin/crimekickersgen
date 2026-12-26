@@ -1,6 +1,6 @@
 """Windman's walk: walk.py -- <frames dir> [stills...]  Side view, then front three-quarter."""
 import math, os, sys
-F = "/Users/iv/Projects/crimekickers/crimekickersgen/film"
+F = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, F)
 import bpy, kit, mocap
 from kit import hexc

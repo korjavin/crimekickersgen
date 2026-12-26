@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
-"""Storyboard film: make.py [two] [shot id ...]. Draws missing pictures, records missing lines, writes out/film/board.mp4 (two: out/film2/board.mp4). No ids: everything.
+"""Storyboard film: make.py [two | three] [shot id ...]. Draws missing pictures, records missing lines, writes out/film/board.mp4 (two: out/film2/board.mp4). Film three needs audio_three.py and shots_three.py, in the form of those of film two. No ids: everything.
 A changed description redraws only its own picture; pictures that use it as a reference stay."""
-import json, shutil, subprocess, sys
+import importlib, json, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-TWO = sys.argv[1:2] == ["two"]
-if TWO:
-    del sys.argv[1]
-    from audio_two import AT, END, FX, MADE, MUSIC
-    from shots_two import N as NARRATOR
-    from shots_two import SHOTS, STYLE, WHO
-else:
-    from audio import AT, END, FX, MUSIC
-    from shots import N as NARRATOR
-    from shots import SHOTS, STYLE, WHO
-    MADE = {}                                # sounds that a script made: name -> seconds
+FOLDER = {"two": "film2", "three": "film3"}.get("".join(sys.argv[1:2]), "film")
+WORD = "" if FOLDER == "film" else "_" + sys.argv.pop(1)
+audio, shots = importlib.import_module("audio" + WORD), importlib.import_module("shots" + WORD)
+AT, END, FX, MUSIC, MADE = audio.AT, audio.END, audio.FX, audio.MUSIC, getattr(audio, "MADE", {})        # MADE: sounds that a script made, name -> seconds
+SHOTS, STYLE, WHO, NARRATOR = shots.SHOTS, shots.STYLE, shots.WHO, shots.N
 
 HERE = Path(__file__).resolve().parent
-FILM, PICS, OUT = HERE.parent, HERE / "pics", HERE.parent.parent / ("out/film2/board" if TWO else "out/film/board")
+FILM, PICS, OUT = HERE.parent, HERE / "pics", HERE.parent.parent / "out" / FOLDER / "board"
 PICS.mkdir(exist_ok=True), OUT.mkdir(parents=True, exist_ok=True)
 IDS = [s[0] for s in SHOTS]
 assert len(set(IDS)) == len(IDS)

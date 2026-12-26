@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the whole film and joins it: film.py <work dir> <out dir> [two] [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05; with "two" film two
+"""Renders the whole film and joins it: film.py <work dir> <out dir> [two | three] [half] [scene ...]      e.g. film.py /tmp/work ../out/film half 03 05; with "two" film two
 Goes on where it stopped: a part with all frames is not rendered again, nor a scene whose clip is newer than its parts' code. Frames of a full-size scene are deleted
 once its clip is made (a scene takes gigabytes). When every scene has a clip, they are brought to equal loudness and joined to film.mp4 (film_half.mp4)."""
 import json, os, re, shutil, subprocess, sys, threading, time
@@ -46,6 +46,13 @@ TWO = {                                                                   # film
     "214": ["s214_morning gulls", "s214_morning steps"],
     "215": ["s215_last", "s17_card end"],
 }
+THREE = {}                                                                # film three: ids 300 and up, first line  "300": ["s17_card title3"],
+FILMS = {"two": TWO, "three": THREE}                                      # the word that names a film in every tool; without a word: film one
+
+
+def chosen(words):
+    """The scenes of the film that is named in the words of a command."""
+    return next((FILMS[w] for w in words if w in FILMS), SCENES)
 
 
 def frames(d):
@@ -95,8 +102,8 @@ def loudness(clip):
 
 def main():
     work, out, *rest = sys.argv[1:]
-    work, out, half, scenes = Path(work).resolve(), Path(out).resolve(), "half" in rest, TWO if "two" in rest else SCENES
-    wanted = [a for a in rest if a not in ("half", "two")] or list(scenes)
+    work, out, half, scenes = Path(work).resolve(), Path(out).resolve(), "half" in rest, chosen(rest)
+    wanted = [a for a in rest if a != "half" and a not in FILMS] or list(scenes)
     name = lambda n: out / f"s{n}_{'half' if half else 'full'}.mp4"
     code = lambda n: max((FILM / "scenes" / (p.split()[0] + ".py")).stat().st_mtime for p in scenes[n])
     todo = [n for n in wanted if not (name(n).exists() and name(n).stat().st_mtime > code(n))]
