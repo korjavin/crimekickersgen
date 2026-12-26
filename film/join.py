@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     if "/music/" in old[0] and len(old) == 3:
                         old.append(done + f)
             if n != here or here != music:
+                # Both endpoints in sound.json are local to the part.
+                if len(loud) == 2:
+                    loud[1] += done
                 sounds.append([n, done + f, *loud])
         music, done = here or music, done + plan["frames"]
     Path(tmp, "sound.json").write_text(json.dumps({"frames": done, "sounds": sounds}))

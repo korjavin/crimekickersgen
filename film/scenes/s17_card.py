@@ -13,7 +13,7 @@ from sets.home import patches
 from sets.vehicles import letters
 
 CARDS = {"title": ("PART TWO", 96, [("board/music/two_title", 1, .55)]), "end": ("END OF PART TWO", 210, [("fx/ending_tail", 1, .55)]),
-         "title3": ("PART THREE", 96, [("board/music/three_title", 1, .55)]), "end3": ("END OF PART THREE", 210, [("fx/ending_tail", 1, .55)])}
+         "title3": ("PART THREE", 96, [("board/music/three_title", 1, .55)]), "end3": ("END OF PART THREE", 210, [("board/music/three_end", 1, .55, 211)])}
 part = next((a for a in sys.argv if a in CARDS), None)
 out, _, half, want = parse([a for a in sys.argv if a != part])
 s = kit.stage(bg="#1d1238")

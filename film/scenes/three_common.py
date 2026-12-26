@@ -39,7 +39,7 @@ class Board:
                 self.lines[name,j] = (v,at,path.with_suffix('.json'))
                 self.sounds.append((sound,at,1.0))
                 t += duration+.35
-            self.sounds.extend(('board/fx/'+fx,f+round(offset*24),.14 if fx=='skid' else .48) for fx,offset in AT.get(name,()))
+            self.sounds.extend(('board/fx/'+fx,f+round(offset*24),{'skid': .14, 'army': .10}.get(fx, .48)) for fx,offset in AT.get(name,()))
             f += round(max(minimum,t+.25 if lines else 0)*24)
         self.stop = f-1
         self.C['stop'] = f
