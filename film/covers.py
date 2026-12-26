@@ -38,4 +38,4 @@ def cover(number, movie, shots, caption, color):
 if __name__ == '__main__':
     cover(1,'film/film.mp4',[(8,940,490,124),(445,812,570,0)],"THAT’S MY DAD!",'#ff802b')
     cover(2,'film2/film.mp4',[(6,800,364,0),(31,1080,620,0)],'BY BREAKFAST?!','#52d7e5')
-    cover(3,'film3/render/out/film.mp4',[(13,1080,398,0),(146,1080,120,0)],'TWO HEROES. ONE BOT.','#d7adff')
+    cover(3,'film3/cut2/out/film.mp4',[(13,1080,398,0),(137,1080,120,0)],'TWO HEROES. ONE BOT.','#d7adff')
