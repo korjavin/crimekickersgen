@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Subtitles for the joined film: subtitles.py <out dir of film.py> <out.srt> [two]      Needs numpy: run it with Blender's own python.
+"""Subtitles for the joined film: subtitles.py <out dir of film.py> <out.srt> [two | three]      Needs numpy: run it with Blender's own python.
 The words and the time of every letter come from voice.py. Where a line sounds is found by listening for its recording in film.mp4, inside the scene that uses it."""
 import json, re, subprocess, sys
 from pathlib import Path
@@ -64,17 +64,36 @@ def rows(text):
 def main():
     out, srt = Path(sys.argv[1]), Path(sys.argv[2])
     film, start, said, used = load(out / "film.mp4"), 0, [], set()
-    for n, parts in chosen(sys.argv[3:]).items():
+    scenes = chosen(sys.argv[3:])
+    # Three uses Board.speak, so the individual filenames never occur in
+    # the scene source. Do not look for unused takes from earlier drafts.
+    expected = None
+    if "300" in scenes:
+        from scenes.three_common import Board, SHOTS
+        expected = {f"{shot}_{j}" for shot, _, _, lines, _ in SHOTS for j in range(len(lines))}
+    for n, parts in scenes.items():
+        if expected is not None:
+            board = Board(n)
         clip = out / f"s{n}_full.mp4"
         long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)], capture_output=True, text=True, check=True).stdout)
         code = [(FILM / "scenes" / f"{p}.py").read_text() for p in sorted({p.split()[0] for p in parts})]
         for meta in sorted([*(FILM / "sound").glob("*.json"), *(FILM / "sound/board").glob("*.json")]):
             name = str(meta.relative_to(FILM / "sound"))[:-5]
             times = sum(bool(re.search(rf'["/]{meta.stem}"', c)) for c in code)
+            if expected is not None:
+                times = int(meta.stem in expected and meta.stem.startswith(n) and meta.parent.name == "board")
             if not times:
                 continue
             letters = json.loads(meta.read_text())["letters"]
-            for at, like in find(film[int(start * R):int((start + long) * R)], load(meta.with_suffix(".mp3")), times):
+            sound = load(meta.with_suffix(".mp3"))
+            lo, hi = 0, long
+            if expected is not None:
+                # The same short word may recur. Search near the planned cue.
+                panel, line = meta.stem.split("_")
+                target = (board.line(panel, int(line)) - 1) / 24
+                lo, hi = max(0, target - .35), min(long, target + len(sound) / R + .35)
+            for offset, like in find(film[int((start + lo) * R):int((start + hi) * R)], sound, times):
+                at = offset + lo
                 print(f"{start + at:8.2f}  {like:.2f}  {name}")
                 if like < .35:                                             # named in the code of a part that is shared with another scene
                     continue
@@ -82,7 +101,7 @@ def main():
                 said += [(start + at + a, start + at + b, t) for a, b, t in cues(letters)]
         start += long
     number = next(iter(chosen(sys.argv[3:])))[0].replace("0", "1")            # ids of film two are 2xx, of film three 3xx, of film one 01 to 17
-    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if f"board/{p.stem}" not in used and (p.stem[0] if p.stem[:3].isdigit() else "1") == number))
+    print("not heard anywhere:", *sorted(p.stem for p in (FILM / "sound/board").glob("*.json") if (expected is None or p.stem in expected) and f"board/{p.stem}" not in used and (p.stem[0] if p.stem[:3].isdigit() else "1") == number))
     said.sort()
     stamp = lambda t: "{:02d}:{:02d}:{:02d},{:03d}".format(*(lambda m: (m // 3600000, m // 60000 % 60, m // 1000 % 60, m % 1000))(round(t * 1000)))
     text = []

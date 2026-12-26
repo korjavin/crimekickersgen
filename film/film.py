@@ -46,7 +46,20 @@ TWO = {                                                                   # film
     "214": ["s214_morning gulls", "s214_morning steps"],
     "215": ["s215_last", "s17_card end"],
 }
-THREE = {}                                                                # film three: ids 300 and up, first line  "300": ["s17_card title3"],
+THREE = {
+    "300": ["s17_card title3"],
+    "301": ["s301_tea"],
+    "302": ["s302_tag"],
+    "303": ["s303_relay tug", "s303_relay boat", "s303_relay shore"],
+    "304": ["s304_merge"],
+    "305": ["s305_four"],
+    "306": ["s306_beret"],
+    "307": ["s307_finger inside", "s307_finger outside"],
+    "308": ["s308_soup box", "s308_soup memory", "s308_soup lunch", "s308_soup apart"],
+    "309": ["s309_cup"],
+    "310": ["s310_tea", "s17_card end3"],
+    "311": ["s311_dragon hall", "s311_dragon shore"],
+}
 FILMS = {"two": TWO, "three": THREE}                                      # the word that names a film in every tool; without a word: film one
 
 
