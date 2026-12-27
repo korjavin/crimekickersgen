@@ -1,7 +1,7 @@
 """The dinner stays on the quay. A travelling hoist packs four porters in the shell."""
 import sys
 from pathlib import Path
-from math import pi
+from math import pi, sin
 
 FILM = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(FILM), str(FILM/'scenes')]
@@ -9,7 +9,7 @@ from mathutils import Vector as V
 from four_kitchen import box, egg
 from four_quay import quay
 from heroes import rtv02
-from scene import key, render, shot
+from scene import key, render, shot, jumps, ease
 from sets import harbour
 from sets.home import group
 from two_common import parse, put, span, X, Zt
@@ -17,6 +17,9 @@ from s304_merge import metal
 import kit, motion
 
 out, _, half, want = parse(sys.argv)
+action = 'action' in want
+if action:
+    want.remove('action')
 stage = kit.stage(night=harbour.LOOK['sunrise'])
 stage.render.resolution_percentage = 50 if half else 100
 stage.eevee.taa_render_samples = 5
@@ -180,14 +183,18 @@ kit.clean_light('fleet',steel,steel)
 kit.clean_light()
 
 
-def porter(i,f,deck):
+def porter(i,f,deck,beat,u):
     h=robots[i]
     a=dict(h.hang)
     root=V()
     at=V(off)
     yaw=-pi/2
-    if f in (2,3,4,5,6):
-        strain={2:0,3:.34,4:1,5:1,6:.4}[f]
+    if beat in (2,3,4,5,6):
+        strain={2:0,3:.34,4:1,5:1,6:.4}[beat]
+        if action:
+            pulse=.5-.5*sin(f*.27+i*.42)
+            strain={2:.30*ease(u,0,1),3:.3+.43*u,4:.73+.23*pulse,
+                    5:.94,6:.94-.68*u}[beat]
         at=deck+V((-2.37+i*1.168,.095*(-1)**i,0))
         root=V((0,.13*strain,-.088-.18*strain))
         a.update(motion.planted(h,root,.045))
@@ -198,10 +205,12 @@ def porter(i,f,deck):
             # Local X points towards shore. The rope spans the whole line of hands.
             grip=V((at.y-deck.y+.19,-.493+offset,1.127))
             a=metal(h,f,a,root,k,grip,(0,-1,.12),(1 if k=='R' else -1,0,0),.88)
-    elif f==7:
+    elif beat==7:
         # Successive bodies tip towards the wheelhouse. Keep all four feet on the deck.
         at=deck+V((-2.18+i*1.076,.22*(-1)**i,0))
         fall=(.93,.74,.50,.29)[i]
+        if action:
+            fall=.08+.84*ease(u,i*.12,i*.12+.55)
         root=V((0,.166*fall,-.5*fall))
         a.update(motion.planted(h,root,.091))
         a['spine']=X(-.81*fall)
@@ -210,16 +219,16 @@ def porter(i,f,deck):
         for s,k in ((1,'L'),(-1,'R')):
             a['arm.'+k]=(s*.59,-.34,.23+.23*s)
             a['fore.'+k]=(s*.31,-.42,.66)
-    elif f==8:
+    elif beat==8:
         x,y=(-.662 if i%2 else .662),(-.49 if i<2 else .49)
         at=deck+V((x,y,0))
         yaw=.17*x if i<2 else pi-.17*x
-        root=V((0,.08,-.43))
+        root=V((0,.08,-.31-.15*u if action else -.43))
         a.update(motion.planted(h,root,.025))
         a['head']=X(-.87) @ Zt(.26*(-1)**i)
         a['spine']=X(-.146)
     put(h,f,a,root,at,yaw)
-    rtv02.scan(h,f,glow=1,spot=(.46 if f==7 else -.16),point=0)
+    rtv02.scan(h,f,glow=1,spot=(.46 if beat==7 else -.16),point=0)
 
 
 # Ship-relative camera coordinates, except for the first two views and the skid insert.
@@ -237,44 +246,65 @@ views={
     11:((-5.79,-10.28,3.175),(.49,.12,1.863),32),
     12:((-12.7,-23.72,7.29),(.34,0,2.76),33),
 }
-for f in span(want,12):
+# Shots 2 and 4 recur. Continue the strain on the cable across the cutaways.
+# Shot 2 includes the short approach to the crate interior.
+schedule=((1,35),(2,71),(3,36),(4,36),(4,29),(5,11),(6,17),(7,18),(8,17),
+          (9,28),(10,27),(11,34),(12,34))
+ticks=[(k,i/(length-1)) for k,length in schedule for i in range(length)]
+stop=len(ticks) if action else 12
+for f in span(want,stop):
+    beat,u=ticks[f-1] if action else (f,0)
     deck=V((0,river_y,0))
-    if f==11:
-        deck=V((-2,10.5,0))
-    elif f==12:
-        deck=V((-8,20.25,0))
+    if beat in (11,12):
+        drift=ease(f,stop-68,stop) if action else float(beat==12)
+        deck=V((-1.15-6.85*drift,8.48+11.77*drift,0))
     key(boat,f,location=deck+V((.75,0,0)))
     key(frame,f,location=deck)
-    key(pallet,f,location=base if 2<=f<=5 else off)
+    key(pallet,f,location=base if 2<=beat<=5 else off)
     pos=base.copy()
     pitch=0
-    if f==1:
+    if beat==1:
         pos=deck.copy()
-    elif f==5:
-        pos.z=.242
-    elif f==6:
-        pos=deck+V((0,-2.78,3.49))
-        pitch=.37
-    elif f in (7,8):
-        pos=deck+V((0,-.78 if f==7 else .11,3.49 if f==7 else 2.697))
-        pitch=.162 if f==7 else -.021
-    elif f>=9:
-        pos=deck+V((0,0,.218 if f==9 else .169))
+    elif beat==5:
+        pos.z=.242*ease(u,-.2,1) if action else .242
+    elif beat==6:
+        pos=deck+V((0,-3.93+2.21*u,2.52+1.24*u))
+        pitch=.41-.22*u
+    elif beat==7:
+        pos=deck+V((0,-1.72+1.63*u,3.76-.30*u))
+        pitch=.19-.14*u
+    elif beat==8:
+        pos=deck+V((0,-.09*(1-u),3.46-1.10*u*u))
+        pitch=.05*(1-u)
+    elif beat==9:
+        # Cut on impact. The porters disappear only once the shell covers them.
+        bounce=.077*(ease(u,0,.14)-ease(u,.14,.31)) if action else .049
+        pos=deck+V((0,0,.169+bounce))
+    elif beat>=10:
+        pos=deck+V((0,0,.169))
     key(shell,f,location=pos,rotation_euler=(pitch,0,0))
     end=pos+X(pitch)@V((0,0,2.80))
-    top=V((0,min(deck.y,end.y+.87 if f in (6,7) else end.y),7.42))
+    top=V((deck.x,min(deck.y,end.y+.87 if beat in (6,7) else end.y),7.42))
     key(block,f,location=top)
     d=top-end
     key(cable,f,location=(top+end)*.5,scale=(1,1,d.length),
         rotation_euler=d.to_track_quat('Z','Y').to_euler())
-    key(rope,f,location=deck+V((-.905,-.19,1.127)) if 2<=f<=6 else off,scale=(4.78,1,1))
+    key(rope,f,location=deck+V((-.905,-.19,1.127)) if 2<=beat<=6 else off,scale=(4.78,1,1))
     for i,shoe in enumerate(boots):
-        key(shoe,f,location=deck+V(((-1.068,-.486,.38,.97)[i],-1.11,.006)) if f>=9 else off,
-            rotation_euler=(0,0,(-.367,.083,-.18,.36)[i]))
+        wiggle=.12*sin(12*u+i)*sin(pi*u) if beat==10 else 0
+        key(shoe,f,location=deck+V(((-1.068,-.486,.38,.97)[i],-1.11,.006)) if beat>=9 else off,
+            rotation_euler=(0,0,(-.367,.083,-.18,.36)[i]+wiggle))
     for i in range(4):
-        porter(i,f,deck)
-    eye,target,lens=views[f]
-    anchor=V() if f in (1,2,5) else deck
-    shot(cam,f,anchor+V(eye),anchor+V(target),lens)
-
-render(out,12,[],want)
+        porter(i,f,deck,beat,u)
+    eye,target,lens=views[beat]
+    anchor=V() if beat in (1,2,5) else deck
+    if beat==2 and action:
+        # The slats fill the frame before the reverse shot inside.
+        push=ease(u,.49,1)
+        eye=V(eye).lerp(V((-.11,-.44,1.03)),push)
+        target=V(target).lerp(V((0,.26,.99)),push)
+    if action and beat in (11,12):
+        anchor=anchor-V((0,1.9*u,0))
+    shot(cam,f,anchor+V(eye),anchor+V(target),lens*(1+.035*u))
+jumps(cam,cam.data)
+render(out,stop,[],want)

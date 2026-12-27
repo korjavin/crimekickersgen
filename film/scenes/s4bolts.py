@@ -5,6 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from four_kitchen import box,egg,kit,group,parse,shot,key,render,things,ease,jumps,mat
 
 out,_,half,want=parse(sys.argv)
+setup='setup' in want
+if setup:
+    want.remove('setup')
 action='action' in want
 if action:
     want.remove('action')
@@ -64,15 +67,20 @@ for x in xs:
 kit.clean_light()
 # 1..42 spoon picks up a pat and slides under the bolt. 43..66 four lifts.
 # The numbered stills are also used by the earlier board.
-stop = 66 if action else 20
+stop = 146 if setup else 66 if action else 20
 for f in range(1,stop+1):
     beat = (5 if f<=21 else 8 if f<=42 else 14) if action else f
+    if setup:
+        beat=20 if f<=18 else 1 if f<=72 else 4 if f<=92 else 9 if f<=116 else 11
     tick = f if action else {5:6,6:17,7:32}.get(f,42)
     dish = 4<=beat<=6
     key(plate,f,location=(-.9,-.49,.014) if dish else (0,0,-4))
     for j,(pin,spoon,pat) in enumerate(parts):
         x=xs[j]
-        if action:
+        if setup:
+            # One close view follows the pin all the way into its socket.
+            lift=.108*(1-ease(f,30,54))+.009*(ease(f,54,57)-ease(f,57,60))
+        elif action:
             lift=.108*ease(f,43+j*6,48+j*6)
         else:
             lift=.108 if f==1 or (f>=14+j) else .044 if f==2 else 0
@@ -84,6 +92,12 @@ for f in range(1,stop+1):
         y=-.516+.032*ease(tick,1,7)+.359*t
         z=.09+.094*ease(tick,7,17)-.034*ease(tick,22,32)+.009*ease(tick,36,42)+lift
         a=-1.85+.22*t+.25*lift/.108
+        if setup and beat==9:
+            a+=.075*math.sin(math.pi*(f-93)/23)
+        if setup and beat==11 and j:
+            enter=ease(f,115+3*j,128+3*j)
+            y-=.52*(1-enter)
+            z-=.032*(1-enter)
         loc=(x,y+.131*math.sin(a),z-.131*math.cos(a))
         key(spoon,f,location=loc if active else (0,0,-3),rotation_euler=(a,0,0),scale=(1.74,)*3)
         palm=(x,loc[1]-.018,loc[2])
@@ -95,10 +109,10 @@ for f in range(1,stop+1):
         key(hands[j],f,location=palm if active else (0,0,-3))
         key(pat,f,location=(x,y,z+.01) if active and tick>=5 else (0,0,-3))
     if dish:
-        shot(cam,f,(-.363,-.86,.365),(-.9,-.534,.121),46)
+        shot(cam,f,(-.363-.054*ease(f,73,92),-.86,.365),(-.9,-.534,.121),46)
     elif 11<=beat<=17 or beat==20:
-        shot(cam,f,(0,-2.43,1.68),(0,-.04,.158),42)
+        shot(cam,f,(0,-2.43+(.20*ease(f,1,18) if setup else 0),1.68),(0,-.04,.158),42)
     else:
-        shot(cam,f,(-.715,-.878,.42),(-.9,-.101,.157),44)
+        shot(cam,f,(-.715,-.878,.42),(-.9,-.101,.157+(.086*(1-ease(f,30,54)) if setup else 0)),44)
 jumps(cam,cam.data)
 render(out,stop,[],want)

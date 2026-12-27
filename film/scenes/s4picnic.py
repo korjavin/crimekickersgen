@@ -4,13 +4,16 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from four_kitchen import (V, kit, things, fx, group, primm, windman,
                           phoboman, tiebi, moods, pose, box, egg, sitting,
-                          where, local_hand, off, up, key, shot, jumps, render, span, parse)
+                          where, local_hand, off, up, key, shot, jumps, render, span, parse, ease)
 from s07_people import pin, tips
 from four_quay import quay
 from sets import lab, harbour
 
 out, _, half, want = parse(sys.argv)
-frames = list(span(want, 8))
+action = 'action' in want
+if action:
+    want.remove('action')
+frames = list(span(want, 92 if action else 8))
 stage = kit.stage(night=harbour.LOOK['sunrise'])
 stage.render.resolution_percentage = 50 if half else 100
 stage.eevee.taa_render_samples = 5
@@ -102,6 +105,40 @@ def loaf():
         slash.rotation_euler = (0,.145*i,-.41)
 
 
+if action:
+    # The same setting and positions as the following moving butter pass.
+    def deck():
+        for i in range(11):
+            box(0, .812-.21*i, -.029, 3.64, .208, .058, wood[i%6], .002)
+        box(0, -1.392, .031, 3.65, .08, .133, oak)
+        for x in (-1.47, 0, 1.47):
+            box(x,-.217,-.113,.21,2.32,.11,oak)
+        # The loose packing plank becomes a dinner board on two end blocks.
+        for x in (-1.20,1.20):
+            box(x,-.365,.175,.094,.36,.35,'#77402c')
+        box(0,-.365,.364,2.58,.432,.042,'#d39054')
+        box(0,-.365,.388,2.56,.418,.006,'#fff3ce',0)
+        for i in range(-9,10):
+            box(i*.135,-.365,.393,.05,.416,.004,'#efabb3',0)
+        for i in (-1,0,1):
+            box(0,-.365+.134*i,.396,2.56,.048,.002,'#f3b4ba',0)
+            for j in range(-9,10):
+                box(j*.135,-.365+.134*i,.398,.05,.048,.002,'#c3585b',0)
+
+
+    def butter_dish():
+        box(0,0,.012,.293,.156,.024,'#faf9ef',.002)
+        box(0,0,.031,.293,.156,.014,'#ffffff',.002)
+        for side in (-1, 1):
+            box(side*.1395,0,.055,.014,.156,.034,'#fffdf7',.001)
+
+        box(0,0,.07,.189,.099,.063,'#ffcb23',.002)
+        box(0,0,.102,.185,.097,.003,'#ffe76c',0)
+        for x in (-.072,-.056):
+            box(x,0,.104,.003,.095,.002,'#d58b23',0)
+
+
+
 rise = .168
 pallet = group('pallet.table',deck,(0,0,rise))
 case = group('airborne',shell)
@@ -115,7 +152,7 @@ bread = group('bread', loaf)
 bowls = [things.bowl() for _ in range(4)]
 spoons = [things.spoon() for _ in range(4)]
 for b in bowls:
-    b.scale = (1.29,)*3
+    b.scale = (1.10 if action else 1.29,)*3
 for sp in spoons:
     sp.scale = (1.25,)*3
 puffs = fx.Steam(.115, .40, 16, 11)
@@ -134,7 +171,40 @@ views = {
     8:((-.23,-5.093,1.682),(0,-.13,.913),45),
 }
 
-for f in frames:
+if action:
+    coords[2]=(.312,.062,.105)
+    case.scale=(1.34,1.25,1.085)
+    for f in frames:
+        # Keep the whole party clear of the travelling shell and lid.
+        key(case,f,location=(0,-.21,rise+.103+2.35*ease(f,-1,36)) if f<=32 else off)
+        target=V((-.16,-2,2.1+1.5*ease(f,1,32)))
+        key(pot,f,location=(-.22,-.982,.005+rise))
+        key(bread,f,location=(.44,-.902,.014+rise))
+        key(butter,f,location=(.64133,-.476,rise+.399))
+        puffs.at(f,.37,V((-.22,-.982,.205+rise)))
+        for i,(who,(x,y,turn),bowl,spoon) in enumerate(zip((dad,pho,lad,wind),coords,bowls,spoons)):
+            p=V(((-.99,-.358,.178,1.01)[i],-.263,rise+.399))
+            key(bowl,f,location=p)
+            key(spoon,f,location=p+V((.03,.026,.115)),rotation_euler=(.29,-.40,0))
+            blink=max(0,1-abs(f-(27+6*i))/3)
+            if who is pho:
+                who.face.set(f,calm=1,happy=.58,blink=blink,surprised=.7*(1-ease(f,45,62)))
+            else:
+                who.face.set(f,smile=.66*ease(f,30,65),blink=blink)
+            spot=V((x,y,rise))
+            aim=target.lerp(V((-.21,.06,1.08) if who is wind else (1.02,-.17,1.11)),ease(f,60+i*2,88))
+            goals={}
+            if who is wind:
+                goals['R']=((.834,-.227,.847),(-.84,-.51,.13),(0,0,1),.115,ease(f,67,92))
+            if who is lad:
+                goals['L']=((.403,-.229,.834),(.36,-1,-.28),(0,0,-1),0)
+            pose(who,f,spot,turn,aim,goals,base=sitting(who,f,.101),tilt=-.136 if who is pho else 0)
+        if f<=32:
+            shot(camera,f,*views[1])
+        else:
+            shot(camera,f,(1.08,-7.21+.53*ease(f,33,92),1.87),(0,-.12,1.04),41)
+    primm.coat(lad,frames[0],frames[-1])
+for f in ([] if action else frames):
     key(case,f,location=(0,-.21,rise+{1:.10,2:.69,3:1.55}.get(f,0)) if f<=3 else off)
     pot_at = V((-.22,-.982,.005+rise))
     key(pot,f,location=pot_at)
@@ -179,4 +249,4 @@ for f in frames:
     shot(camera,f,*views[f])
     primm.coat(lad,f,f)
 jumps(camera,camera.data)
-render(out,8,[],want)
+render(out,92 if action else 8,[],want)

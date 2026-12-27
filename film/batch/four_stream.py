@@ -33,6 +33,9 @@ def movie(out, stop, sounds, want):
     s.render.image_settings.color_mode = 'RGB'
     s.render.image_settings.compression = 4
     s.eevee.shadow_pool_size = "512"
+    # Retain original animation timing but skip trimmed tails in the new edit.
+    if os.getenv('FOUR_LAST_FRAME'):
+        stop = min(stop,int(os.environ['FOUR_LAST_FRAME']))
     s.frame_start, s.frame_end = 1, stop
     count = 0
     target = dst / 'picture.tmp.mp4'

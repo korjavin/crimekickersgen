@@ -1,8 +1,7 @@
 """Winter interiors for Part Four. Props face -Y, placement is at floor level."""
 import math
-import bpy
 import kit
-from mathutils import Vector as V
+from mathutils import Vector as V  # noqa: F401 - re-exported for the chase scenes
 from sets.home import group, tone
 from sets.vehicles import letters
 
@@ -115,6 +114,18 @@ def cuckoo():
     base=group('chase.clock',body)
     bird=group('chase.bird',sparrow,(0,.04,.24),parent=base)
     hatch=group('chase.hatch',lambda:cube((-.082,0,0),(.164,.014,.142),'#d98d49'),(.082,-.135,.24),parent=base)
+    # Tie the spring length to the bird in clock space, including on recoil.
+    coil=line([(.028*math.cos(i*math.tau/12),-.24*i/72,.028*math.sin(i*math.tau/12))
+               for i in range(73)],.005,'#e6b958')
+    coil.parent=base
+    coil.location=(0,-.11,.24)
+    driver=coil.driver_add('scale',1).driver
+    v=driver.variables.new()
+    v.name='bird_y'
+    v.type='SINGLE_PROP'
+    v.targets[0].id=bird
+    v.targets[0].data_path='location[1]'
+    driver.expression='max(0.001,(-bird_y-0.15)/0.24)'
     return base,bird,hatch
 
 

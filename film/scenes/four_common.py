@@ -1,6 +1,5 @@
 """Film four staging. python3 scenes/four_common.py 401 prints the shot boundaries."""
 import json
-import math
 import sys
 if __name__ == "__main__":
     sys.path.pop(0)
@@ -10,7 +9,7 @@ from pathlib import Path
 FILM = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FILM / 'board'))
 from shots_four import SHOTS, G, M, W, P, F, X, N
-from audio_four import AT, MUSIC
+from audio_four import AT
 
 def shot_frames(name):
     _,_,_,lines,minimum=next(s for s in SHOTS if s[0]==name)
@@ -58,6 +57,24 @@ class Board:
 
     def speak(self,cast):
         import motion
+        # Match the new voice takes to the animated source frames before the
+        # night edit retimes these shots. No dialogue in the catch close-up.
+        import os
+        scene = os.getenv('FOUR_NIGHT')
+        takes = {
+            'hide':[('M',8,'402f_0')],
+            'wall':[('P',8,'primm'),('W',80,'key'),('P',152,'apology')],
+            'run':[('M',8,'run'),('F',105,'legs')],
+            'catch':[],
+            'warm':[('M',83,'hot'),('F',140,'hands')],
+            'patrol':[],
+        }
+        if scene in takes:
+            for role,start,name in takes[scene]:
+                local = FILM/'sound'/'board'
+                path = (local if name[0].isdigit() else local/'dinner')/(name+'.json')
+                motion.speak(cast[role].face,json.loads(path.read_text())['letters'],start)
+            return
         voices = {M:'M',W:'W',P:'P',F:'F',X:'X',N:'N',G:'G'}
         for v,at,path in self.lines.values():
             h = cast.get(voices[v])

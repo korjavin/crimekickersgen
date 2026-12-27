@@ -1,9 +1,9 @@
 """411. Budapest receives the all-clear, down to the last little door."""
-import sys
+import os,sys
 from pathlib import Path
 FILM=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(FILM),str(FILM/'scenes')]
-from math import sin,cos,pi
+from math import sin,pi
 import bpy,kit,motion
 from mathutils import Vector as V
 from sets import harbour
@@ -150,16 +150,19 @@ for f in span(want,b.stop):
                     ease(f,start,start+6)-ease(f,arrive,arrive+9))
             key(eye,f,location=end,scale=(.0001+ease(f,arrive-2,arrive+5),1,1))
     if n=='b':
-        clos=ease(f,14,57)
+        # First visit is the cold wind. The all-clear comes much later in the cut.
+        action=os.getenv('FOUR_NIGHT')=='clock'
+        close_frame=(f-60)*2.1 if action else f
+        clos=ease(close_frame,3 if action else 14,49 if action else 57)
         l=.97*(1-clos)
         w=-.83*(1-clos)
         key(leaf,f,rotation_euler=(0,0,-l))
         key(sash,f,rotation_euler=(0,0,-w))
-        key(cloth,f,rotation_euler=(-.08,.29*sin(f*.22)*(1-ease(f,44,86)),0))
+        key(cloth,f,rotation_euler=(-.08,.29*sin(f*.22)*(1-ease(close_frame,44,86)),0))
         r=V((0,0,-.108+.046*clos))
         a={**h.hang,**motion.planted(h,r)}
-        a['head']=Zt(-.41+.84*ease(f,19,44)-.43*ease(f,63,82)) @ X(.27-.17*clos)
-        release=1-ease(f,57,79)
+        a['head']=Zt(-.41+.84*ease(f,19,44)-.43*ease(close_frame,53,72)) @ X(.27-.17*clos)
+        release=1-ease(close_frame,51,72)
         for side,hinge,angle,offset in [('L',V((1.699,.095,1.51)),-w,(-.91,-.095,0)),
                                       ('R',V((-1.595,.042,1.16)),-l,(.7,-.125,0))]:
             target=hinge+Zt(angle)@V(offset)+V((0,.378,0))
