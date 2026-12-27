@@ -4,6 +4,20 @@ import subprocess,sys
 from shots import N,M,W,P,F,X
 DIR=Path(__file__).resolve().parents[1]/'sound/board/dinner'
 lines={
+'bolts':(N,"The bottom was held on by four bolts. They were a little stiff."),
+'escort':(N,"The robots took him the long way round, down to the river."),
+'door':(P,"I know a shortcut. This one has a door."),
+'early':(N,"For once, the dinner got there before the guest."),
+'load':(N,"It took four to get it to the crane."),
+'butter':(M,"Would you pass the butter, please?"),
+'slice':(F,"How many slices do you want?"),
+'lube':(M,"It's not for the bread."),
+'job':(N,"One spoon for each bolt. And the fourth spoon was his."),
+'ready':(P,"On three."),
+'one':(M,"One. Two."),
+'three':(F,"Three!"),
+'last':(W,"Now can I have the butter?"),
+
 'hunt':(N,"They were looking for Pho-boman. They searched every floor, in every house along the river."),
 'peek':(N,"They were three doors from home. They made it as far as the bathroom."),
 'heat':(N,"By the third floor, the wind was blowing through every kitchen. Even the soup was slowing down."),

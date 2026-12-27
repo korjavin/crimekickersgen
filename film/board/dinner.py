@@ -1,4 +1,5 @@
-"""From film/ use Python with numpy. The 3D stills come from batch/dinner.sh and batch/dinner_new.sh.
+"""Add --escape for the dock ending. Render extra scenes with bash batch/dinner_escape.sh bolts route hoist picnic.
+From film/ use Python with numpy. The 3D stills come from batch/dinner.sh and batch/dinner_new.sh.
 --audio builds the exact timing, stereo mix and captions alone. No API calls.
 """
 from pathlib import Path
@@ -64,6 +65,47 @@ cut=[
 ('dinner12','',4.0,'bubble'),
 ('end56','',4.5,''),
 ]
+extended='--escape' in sys.argv
+name='Dinner-escape' if extended else 'Dinner'
+if extended:
+    cut=cut[:4]+[
+        ('hoist1 crate1 crate2','box',4.4,'army'),
+        ('bolts20 bolts1 bolts2 bolts3','bolts',4.5,'../../fx/creak'),
+    ]+cut[5:next(i for i,row in enumerate(cut) if row[0]=='crate3')]+[
+        ('route1','found',2.45,'../../fx/heavy','-'),
+        ('route2','farewell<',2.1,''),
+        ('clock34 clock80 cold12 dinner5','quiet',7.0,'doors','four_open'),
+        ('route3','escort',4.1,'army'),
+        ('route4','door',3.3,''),
+        ('route5 route6 route7','early',4.45,'../../fx/step'),
+        ('route8 route9 route10','',4.3,''),
+        ('crate7','lift',3.4,'../../fx/creak'),
+        ('crate8','',1.45,'../../fx/heavy'),
+        ('crate9 hoist2','load',3.6,'machine','-'),
+        ('crate12 dinner6 dinner7','',3.5,'melt'),
+        ('dinner8','farewell>',1.5,''),
+        ('dinner9','',2.25,'pour','four_walk'),
+        ('dinner10','answer',2.15,''),
+        ('dinner11 bolts4','butter',2.65,''),
+        ('dinner12','slice',2.7,''),
+        ('dinner10','lube',2.0,''),
+        ('bolts5 bolts6 bolts7 bolts8','',1.75,'','four_range'),
+        ('hoist3 hoist4','',3,'../../fx/creak'),
+        ('bolts9 bolts11 dinner8','job',4.6,''),
+        ('dinner11','ready',1.6,''),
+        ('bolts12 hoist4','one',2.4,''),
+        ('dinner12','three',1.25,'','-'),
+        ('bolts14 bolts15 bolts16 bolts17','',1.0,''),
+        ('hoist5 picnic1 picnic2 picnic3','',1.8,'roll','four_slide'),
+        ('hoist6 hoist7 hoist8','',2.15,''),
+        ('hoist9 hoist10','',2.3,'hatch'),
+        ('hoist11 hoist12','',2.85,'sea'),
+        ('picnic4','',2.5,'bubble','four_walk'),
+        ('picnic5','last',3.2,''),
+        ('picnic6 picnic7 picnic8','',5,''),
+        ('end56','',4,''),
+    ]
+
 @lru_cache(maxsize=12)
 def audio(path):
     raw=sp.check_output(['ffmpeg','-v','error','-threads','1','-i',path,'-ar',str(rate),'-ac','2','-f','f32le','-'])
@@ -113,7 +155,14 @@ def mix():
         if fx:cues.append((start,fx))
         if pics=='crate3':
             for at in (18,39,58):cues.append((start+at,'../../fx/step'))
-        if line=='quiet':cues.append((start+60,'lid'))
+        if line=='quiet' and not extended:cues.append((start+60,'lid'))
+        if line=='bolts':cues.append((start+round(length*fps*.76),'../../fx/key'))
+        if line=='early':
+            for at in (8,15,22,29):cues.append((start+at,'../../fx/step'))
+        if pics.startswith('route8'):cues.append((start+70,'lid'))
+        if pics.startswith('bolts14'):
+            for at in (0,6,12,18):cues.append((start+at,'../../fx/key'))
+        if pics.startswith('hoist6'):cues.append((start+18,'clang'))
         if line=='orders':cues.append((start+111,'freeze'))
         if line=='run':
             for at in range(7,86,9):cues.append((start+at,'../../fx/step'))
@@ -145,8 +194,8 @@ def mix():
             img=f'{scene}/still_{f:04}.png'
             pictures.append((img,start+round(i*frames/len(shots)),round((i+1)*frames/len(shots))-round(i*frames/len(shots))))
         start+=frames
-    (out/'dinner.srt').write_text('\n'.join(subs))
-    (out/'edit.json').write_text(json.dumps(pictures,indent=1))
+    (out/(name+'-en.srt')).write_text('\n'.join(subs))
+    (out/(name+'-edit.json')).write_text(json.dumps(pictures,indent=1))
     print(len(pictures),'shots,',start,'frames,',start/fps,'seconds',flush=True)
     master=np.zeros((start*unit,2),'f')
     def place(i,a):
@@ -160,7 +209,7 @@ def mix():
         if k=='-':continue
         samples=(end-f)*unit
         src=audio(sound/'music'/(k+'.mp3'))
-        if len(src)<samples:
+        if len(src)<samples-rate*2:
             print('repeat',k,(samples-len(src))/rate)
             src=np.concatenate([scaled(src,-20,.32)]*2)
         db=-22 if f==score[-1][0] else -24
@@ -170,7 +219,7 @@ def mix():
     # Soft limiter, with headroom for AAC.
     master=.84*np.tanh(master/.84)
     sp.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(rate),'-ac','2','-i','-','-ar','48000',
-            '-c:a','aac','-b:a','192k',out/'dinner.m4a'],input=master.tobytes(),check=True)
+            '-c:a','aac','-b:a','192k',out/(name+'-mix.m4a')],input=master.tobytes(),check=True)
     return pictures
 
 def assemble(pictures):
@@ -193,17 +242,17 @@ def assemble(pictures):
     length=sum(n for _,_,n in pictures)
     target=out/'assembling.mp4'
     sp.run(['ffmpeg','-nostdin','-v','error','-y','-threads','1','-safe','0','-f','concat','-i',listing,
-            '-i',out/'dinner.m4a','-i',out/'dinner.srt','-map','0:v','-map','1:a','-map','2:s',
-            '-filter_threads','1','-vf','fps=24,scale=960:540:out_color_matrix=bt709,format=yuv420p',
+            '-i',out/(name+'-mix.m4a'),'-i',out/(name+'-en.srt'),'-map','0:v','-map','1:a','-map','2:s',
+            '-filter_threads','1','-vf','fps=24,scale='+('768:432' if extended else '960:540')+':out_color_matrix=bt709,format=yuv420p',
             '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
-            '-c:v','libx264','-preset','veryfast','-crf','15','-threads','2','-c:a','copy','-c:s','mov_text',
+            '-c:v','libx264','-preset','veryfast','-crf','18' if extended else '15','-threads','2','-c:a','copy','-c:s','mov_text',
             '-metadata:s:s:0','language=eng','-t',str(length/fps),'-movflags','+faststart',target],check=True)
     data=json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',target]))
     v,a,s=data['streams']
     assert int(v['nb_frames'])==length and abs(float(v['duration'])-float(a['duration']))<.03
-    target.replace(out/'Dinner.mp4')
-    print(out/'Dinner.mp4')
+    target.replace(out/(name+'.mp4'))
+    print(out/(name+'.mp4'))
 
 if __name__=='__main__':
-    pictures=mix() if '--join' not in sys.argv else json.loads((out/'edit.json').read_text())
+    pictures=mix() if '--join' not in sys.argv else json.loads((out/(name+'-edit.json')).read_text())
     if '--audio' not in sys.argv:assemble(pictures)
