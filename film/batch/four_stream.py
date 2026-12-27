@@ -3,6 +3,7 @@ blender -b --python-exit-code 1 --python batch/four_stream.py -- OUT script [par
 """
 import bpy
 import json
+import os
 import runpy
 import subprocess
 import sys
@@ -22,6 +23,12 @@ def movie(out, stop, sounds, want):
     dst.mkdir(parents=True, exist_ok=True)
     s = bpy.context.scene
     s.eevee.taa_render_samples = 5
+    step = 1
+    if os.getenv('FOUR_PREVIEW') == '1':
+        # Preview on twos, retain 24 fps and all source poses for contact checks.
+        step = s.frame_step = 2
+        s.render.resolution_x,s.render.resolution_y,s.render.resolution_percentage = 768,432,100
+        s.eevee.taa_render_samples = 3
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGB'
     s.render.image_settings.compression = 4
@@ -40,9 +47,10 @@ def movie(out, stop, sounds, want):
             p = Path(sc.render.frame_path(frame=sc.frame_current))
             if sc.frame_current != count + 1:
                 return
-            encoder.stdin.write(p.read_bytes())
+            repeats = min(step,stop-count)
+            encoder.stdin.write(p.read_bytes()*repeats)
             p.unlink()
-            count += 1
+            count += repeats
             time.sleep(.12)  # Yield the GPU periodically on a shared workstation.
         bpy.app.handlers.render_write.append(push)
         try:

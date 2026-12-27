@@ -2,9 +2,12 @@
 from pathlib import Path
 import math,sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from four_kitchen import box,egg,kit,group,parse,shot,key,render,things
+from four_kitchen import box,egg,kit,group,parse,shot,key,render,things,ease,jumps,mat
 
 out,_,half,want=parse(sys.argv)
+action='action' in want
+if action:
+    want.remove('action')
 s=kit.stage(bg='#efbe81')
 s.render.resolution_percentage=50 if half else 100
 s.eevee.taa_render_samples=4
@@ -38,7 +41,10 @@ def hand(j):
     skin=['#cf8b54','#d58e34','#ffac6f','#b66533'][j]
     cuff=['#dda433','#193776','#592f65','#2449a6'][j]
     egg((0,-.061,-.008),(.05,.074,.037),skin,.0014)
-    egg((0,-.67,-.009),(.068,.79,.055),cuff,.002)
+    # A full-width sleeve meets the cuff from behind.
+    sleeve=kit.tube([(0,-.122,-.009,.047,.039),(0,-.27,-.009,.05,.043),
+                     (0,-.58,-.009,.057,.048),(0,-1.44,-.009,.068,.054)],16,24)
+    kit.ink_outline(kit.mesh('sleeve',sleeve,mat(cuff)),.002)
     egg((0,-.109,-.008),(.056,.026,.046),cuff,.002)
     for k in range(4):
         egg((.012,-.018-.016*k,.006),(.038,.011,.022),skin,.001)
@@ -54,27 +60,45 @@ for x in xs:
         box(x,-.061,z,.105,.069,.043,'#778ea4',.002)
     box(x,-.063,.028,.149,.124,.056,iron,.002)
     box(x,-.064,.057,.073,.064,.003,'#111828',0)
-    parts.append((group('pin',bolt),things.spoon(),egg((0,0,0),(.026,.015,.013),gold,.001)))
+    parts.append((group('pin',bolt),things.spoon(),egg((0,0,0),(.026,.015,.009),gold,.001)))
 kit.clean_light()
-for f in range(1,21):
-    key(plate,f,location=(-.9,-.49,.014) if 4<=f<=6 else (0,0,-4))
+# 1..42 spoon picks up a pat and slides under the bolt. 43..66 four lifts.
+# The numbered stills are also used by the earlier board.
+stop = 66 if action else 20
+for f in range(1,stop+1):
+    beat = (5 if f<=21 else 8 if f<=42 else 14) if action else f
+    tick = f if action else {5:6,6:17,7:32}.get(f,42)
+    dish = 4<=beat<=6
+    key(plate,f,location=(-.9,-.49,.014) if dish else (0,0,-4))
     for j,(pin,spoon,pat) in enumerate(parts):
         x=xs[j]
-        lift=.108 if f==1 or (f>=14+j) else .044 if f==2 else 0
+        if action:
+            lift=.108*ease(f,43+j*6,48+j*6)
+        else:
+            lift=.108 if f==1 or (f>=14+j) else .044 if f==2 else 0
         key(pin,f,location=(x,0,lift))
-        active=(j==0 and 5<=f<=10) or (11<=f<=18)
-        t=max(0,min(1,(f-5)/3))
-        y=-.484*(1-t)-.112*t
-        z=.092+.065*t+lift
-        a=-1.24+.32*t+.46*lift/.108
+        active=(j==0 and 5<=beat<=10) or (11<=beat<=18)
+        # Raise the spoon before travelling across the dish. The handle
+        # slopes up toward the wrist, clear of the butter and the floor.
+        t=ease(tick,16,40)
+        y=-.516+.032*ease(tick,1,7)+.359*t
+        z=.09+.094*ease(tick,7,17)-.034*ease(tick,22,32)+.009*ease(tick,36,42)+lift
+        a=-1.85+.22*t+.25*lift/.108
         loc=(x,y+.131*math.sin(a),z-.131*math.cos(a))
         key(spoon,f,location=loc if active else (0,0,-3),rotation_euler=(a,0,0),scale=(1.74,)*3)
-        key(hands[j],f,location=(x,loc[1]-.018,loc[2]) if active else (0,0,-3))
-        key(pat,f,location=(x,y,z+.008) if active and f<17 else (0,0,-3))
-    if f in (4,5,6):
-        shot(cam,f,(-.75,-1.053,.52),(-.9,-.473,.081),48)
-    elif 11<=f<=17 or f==20:
+        palm=(x,loc[1]-.018,loc[2])
+        if active:
+            # Bounds include the thumb and sleeve. The spoon alone can touch food.
+            assert palm[2]>.065 and palm[1]+.014<-.136, (f,j,palm)
+            if dish:
+                assert palm[1]+.014<-.56 or palm[2]-.065>.081, (f,j,palm)
+        key(hands[j],f,location=palm if active else (0,0,-3))
+        key(pat,f,location=(x,y,z+.01) if active and tick>=5 else (0,0,-3))
+    if dish:
+        shot(cam,f,(-.363,-.86,.365),(-.9,-.534,.121),46)
+    elif 11<=beat<=17 or beat==20:
         shot(cam,f,(0,-2.43,1.68),(0,-.04,.158),42)
     else:
-        shot(cam,f,(-.757,-.8,.41),(-.9,-.056,.157),44)
-render(out,20,[],want)
+        shot(cam,f,(-.715,-.878,.42),(-.9,-.101,.157),44)
+jumps(cam,cam.data)
+render(out,stop,[],want)

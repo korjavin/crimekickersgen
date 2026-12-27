@@ -1,9 +1,14 @@
 """Dinner. Original dialogue for the second animatic. Run from film/ to record missing lines."""
 from pathlib import Path
 import subprocess,sys
-from shots import N,M,W,P,F,X
+from shots import N,M,W,P,F,X,D
 DIR=Path(__file__).resolve().parents[1]/'sound/board/dinner'
 lines={
+'stage':(D,"Primm? Will you go on stage with me?"),
+'odds':(P,"Of course. How many are we up against?"),
+'thirty':(D,"Thirty."),
+'robots':(P,"Robots?"),
+'parents':(D,"Parents."),
 'bolts':(N,"The bottom was held on by four bolts. They were a little stiff."),
 'escort':(N,"The robots took him the long way round, down to the river."),
 'door':(P,"I know a shortcut. This one has a door."),
