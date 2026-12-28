@@ -3,6 +3,7 @@
 Run with -- OUT [half] [frame ...]. The edit uses the 21 dinner shots
 in this order, including all reaction shots and the later spoon reveal.
 """
+import os
 import json
 import math
 import sys
@@ -19,6 +20,9 @@ from sets import lab
 CUT = ((4,68),(1,69),(2,112),(3,112),(3,84),(13,103),(14,47),
        (15,47),(16,101),(5,42),(6,28),(7,28),(8,36),(9,54),
        (10,52),(11,38),(12,65),(10,62),(8,37),(11,41),(12,36))
+decision = os.getenv('FOUR_NIGHT') == 'decision'
+if decision:
+    CUT = ((14,56),)
 STOP = sum(n for _,n in CUT)
 out, _, half, want = parse(sys.argv)
 frames = list(span(want, STOP))
@@ -221,6 +225,31 @@ def standing_pose(f,i,carrying,rise):
     pose(who,f,spot,turn,target,goals,lean=lean,tilt=tilt)
 
 
+def choose(f,i):
+    # The window is to his left. Follow his gaze across the counter,
+    # then cut on his first stride past the place he leaves empty.
+    who = crew[i]
+    x,y,turn = standing[i]
+    if who is pho:
+        depart = ease(f,28,48)
+        distance = .91*ease(f,29,56)
+        x += distance
+        target = between(f,[(1,(-.37,-.66,.86)),(8,(-1.85,-1.34,1.48)),
+                            (24,(-1.85,-1.34,1.48)),(29,(2.3,-.51,1.12))],6)
+        turn += 1.65*ease(f,29,42)
+        base = None
+        if f>31:
+            a,r=motion.walk(pho,f,.25+distance/.66,stride=.33,lift=.067,swing=.12,bounce=.01)
+            base=motion.mix(pho,(a,r),(motion.idle(pho,f,f/24),V()),1-ease(f,31,37))
+        pose(pho,f,(x,y,0),turn,target,base=base,tilt=-.066*ease(f,14,24))
+        who.face.set(f,calm=1,sad=.62-.32*depart,blink=1-min(1,abs(f-27)/3),slosh=.11*math.sin(f*.38))
+    else:
+        if who is lad or who is wind:
+            x += 1.03*ease(f,24,52)
+        pose(who,f,(x,y,0),turn,(-.25+.91*ease(f,29,56),.17,1.12))
+        who.face.set(f,sad=.59)
+
+
 def crate_pose(f,i):
     who = crew[i]
     x,y,turn = stools[i]
@@ -320,7 +349,10 @@ for index,(view,length) in enumerate(CUT):
         puffs.at(f,.29 if inside else .44,pot_at+up*.20)
         if 785<=f<=878 or f==frames[0] or f==frames[-1] or (want and '-' not in want[0]):
             frost.at(f,.905*(1-ease(f,786,865)) if f>=786 else 0)
-        framing(f,index,view,t,length)
+        if decision:
+            shot(camera,f,(-.42,-1.67,1.21),(-.25,.18,1.118),54)
+        else:
+            framing(f,index,view,t,length)
         for i,(who,bowl,spoon) in enumerate(zip(crew,bowls,spoons)):
             hidden = (carrying and who is not dad) or (close and who is not pho)
             if hidden:
@@ -337,6 +369,9 @@ for index,(view,length) in enumerate(CUT):
                 key(bowl,f,location=point)
                 key(spoon,f,location=point+V((.15,0,.013)),rotation_euler=(-1.57,0,-.186))
             if hidden:
+                continue
+            if decision:
+                choose(f,i)
                 continue
             expression(f,i)
             # Sample subtle idle movement on twos. The camera, all speech

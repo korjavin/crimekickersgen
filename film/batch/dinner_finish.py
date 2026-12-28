@@ -117,9 +117,9 @@ def sample(data,w,h):
     return np.frombuffer(data,dtype=np.uint8,count=w*h).reshape(
         27,h//27,48,w//48).mean((1,3),dtype=np.float32)
 
-def assemble(files,rows,w,h,path):
-    mix=OUT/(PILOT+'-mix.m4a')
-    captions=OUT/(PILOT+'-en.srt')
+def assemble(files,rows,w,h,path,*,mix_name=PILOT,total=TOTAL):
+    mix=OUT/(mix_name+'-mix.m4a')
+    captions=OUT/(mix_name+'-en.srt')
     cmd=FF+['-y','-f','rawvideo','-video_size',f'{w}x{h}','-pixel_format','yuv420p','-framerate','24',
             '-colorspace','bt709','-color_trc','iec61966-2-1','-color_primaries','bt709','-color_range','tv',
             '-i','pipe:0','-i',mix,'-i',captions,'-map','0:v','-map','1:a','-map','2:s',
@@ -147,16 +147,16 @@ def assemble(files,rows,w,h,path):
             encoder.stdin.close()
         assert encoder.wait()==0
     v,a,s=probe(path)
-    assert int(v['nb_frames'])==TOTAL and v['r_frame_rate']=='24/1'
+    assert int(v['nb_frames'])==total and v['r_frame_rate']=='24/1'
     assert v['width']==w and v['height']==h and s['tags']['language']=='eng'
     assert abs(float(v['duration'])-float(a['duration']))<.03
-    # AAC is stream-copied from the approved, speech-verified pilot.
+    # Check the exact AAC stream against the mix selected for this cut.
     def digest(file):
         return sp.check_output(FF+['-i',file,'-map','0:a:0','-c:a','copy','-f','hash','-'])
     assert digest(path)==digest(mix)
     diff=[]
     black=[]
-    for i,buf in enumerate(decode(path,w,h,0,TOTAL)):
+    for i,buf in enumerate(decode(path,w,h,0,total)):
         y=sample(buf,w,h)
         diff.append(float(abs(y-reference[i]).mean()))
         if y.max()<23:
@@ -165,7 +165,7 @@ def assemble(files,rows,w,h,path):
         print('bad samples',sum(d>3 for d in diff),[(j, round(d,2)) for j,d in enumerate(diff) if d>3][:20])
     assert max(diff)<3.0,(max(diff),int(np.argmax(diff)))
     assert not black,black[:20]
-    return dict(frames=TOTAL,width=w,height=h,fps=FPS,seconds=TOTAL/FPS,
+    return dict(frames=total,width=w,height=h,fps=FPS,seconds=total/FPS,
                 max_luma_difference=max(diff),audio_identical=True,english_captions=True)
 
 def main():

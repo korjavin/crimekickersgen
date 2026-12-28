@@ -4,6 +4,7 @@ Use -- OUT [half] [frames]. The cutaway to the warm windows is spliced after
 frame 109. Source indices here refer to the route strip, not the whole film.
 """
 import bpy
+import os
 import numpy as np
 import json
 import sys
@@ -26,8 +27,11 @@ import kit, fx, hands, motion
 out, _, half, want = parse(sys.argv)
 durations = (59,50,98,79,36,35,36,34,35,34)
 stop = sum(durations)
-frames = list(span(want, stop))
 assert stop == 496
+approach = os.getenv('FOUR_NIGHT') == 'approach'
+if approach:
+    stop = 66
+frames = list(span(want, stop))
 stage = kit.stage(night=harbour.LOOK['sunrise'])
 stage.render.resolution_percentage = 50 if half else 100
 stage.eevee.taa_render_samples = 5
@@ -46,7 +50,11 @@ def yard():
     for left in (-13.6,1.6):
         gallery(left,3,y=-8.7,rail=None)
         for i in range(3):
-            panel(left+1.92+i*4,-8.74)
+            leaf = panel(left+1.92+i*4,-8.74)
+            if approach and left < 0 and i == 1:
+                # The landing door closes behind him, before the original wide.
+                for f in frames:
+                    key(leaf,f,rotation_euler=(0,0,-1.47*(1-ease(f,21,52))))
     for side in (-1,1):
         box(side*1.72,-7.43,1.59,.43,2.52,3.18,'#d39061')
         box(side*1.72,-8.756,1.15,.51,.22,2.3,'#ebac73')
@@ -194,6 +202,44 @@ def searcher(f,pos,yaw,pitch,steps=None,turn=0):
               for ch,lo,hi in found if ch in 'oi')
     rtv02.scan(bot,f,glow=.55+.45*min(pulse,1),point=.48+.51*min(pulse,1),
                spot=.78*sin(.125*f) if f<60 else .3*sin(.07*f))
+
+
+def step_out(f):
+    # From the open door, arc into the patrol's view and plant both feet.
+    from s07_people import look
+    t = f-1
+    # Constant stride, then decelerate over the last half second.
+    coast = max(0,min(12,t-51))
+    d = .053 * (min(t,51)+coast*(1-coast/24))
+    u = min(1,d/3.021)
+    angle = 1.49*u
+    pos = (-8.34+2.03*(1-cos(angle))/(1-cos(1.49)),
+           -8.45-2.18*sin(angle)/sin(1.49),0)
+    yaw = angle-.28*ease(f,46,64)
+    attention = ease(f,17,48)
+    aim = V((-8.34,-12,1.14)).lerp(V((-4.45,-10.34,1.82)),attention)
+    # Ease the last stride into the exact stance used in goodbye.
+    a,r = motion.walk(pho,f,d/.67133,stride=.33567,lift=.072,swing=.19,bounce=.012)
+    a=look(pho,a,r,where(pos,yaw),aim,.87,1.12,.18)
+    if f >= 55:
+        moving=a,r
+        a,r=stand(pho,f-65,where(pos,yaw),aim,.034)
+        a['arm.L']=(.31,-.33,-1)
+        a['fore.L']=(.15,-.44,-1)
+        a['hand.L']=(.32+.25*sin(.53*(f-65)),-.11,-1)
+        a,r=motion.mix(pho,moving,(a,r),ease(f,55,64))
+    put(pho,f,a,r,pos,yaw)
+    pho.face.set(f,calm=1,sad=.37+.35*u,slosh=.18*sin(.5*f))
+    frost.at(f,.03*u)
+    # The scanner only looks down after he crosses into its field of view.
+    notice=ease(f,40,65)
+    a=dict(bot.hang)
+    a['head']=Zt(-.61*(1-notice)) @ X(-.085+.242*notice)
+    put(bot,f,a,V(),(-4.528,-10.215,0),-1.11)
+    rtv02.scan(bot,f,glow=.55,point=.48,spot=.78*sin(.125*(f-65)))
+    wide=ease(f,3,62)
+    shot(cam,f,V((-8.31,-13.7,1.29)).lerp(V((-5.1,-16.24,1.66)),wide),
+         V((-8.25,-8.75,1.06)).lerp(V((-5.46,-10.54,1.22)),wide)-V((0,0,.097*sin(pi*wide))),42)
 
 
 def goodbye(f):
@@ -390,7 +436,9 @@ for f in frames:
     key(pot,f,location=off)
     shut=ease(f,459,469)
     key(gate,f,rotation_euler=(0,0,1.925*(1-shut)))
-    if f<110:
+    if approach:
+        step_out(f)
+    elif f<110:
         goodbye(f)
     elif f<208:
         escort(f)
