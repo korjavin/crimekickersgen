@@ -13,6 +13,7 @@ from math import pi, cos, sin
 
 FILM = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(FILM), str(FILM/'scenes')]
+from four_common import dialogue
 from four_kitchen import box, egg
 from four_quay import quay
 from four_chase import gallery, panel
@@ -178,8 +179,8 @@ def letters(name):
 found = letters('found')
 farewell = letters('farewell')
 last_space = max(i for i,row in enumerate(farewell) if row[0]==' ')
-motion.speak(pho.face,farewell[:last_space],67)
-motion.speak(p.face,letters('door'),215)
+dialogue(pho.face,farewell[:last_space],67)
+dialogue(p.face,letters('door'),215)
 for at in (28,97,145,194,419):
     motion.blink(pho.face,at)
 for at in (234,278,306):

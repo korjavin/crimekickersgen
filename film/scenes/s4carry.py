@@ -161,13 +161,14 @@ def animate(f):
         porter(robots[0],f,1,0,lift,crouch,look,turn,.011*tremor)
         for i,bot in enumerate(robots[1:]):
             key(bot.rig,f,location=(i*4,0,-50))
-        push = ease(f,1,38)
-        shot(cam,f,(3.766,-6.456+.72*push,1.29-.18*push),(.389+.35*push,0,.914),44)
         if delivery:
-            if f<37:
-                shot(cam,f,(4.36,-6.8,2.38),(.38,0,1.14),45)
-            else:
-                shot(cam,f,(-4.36,-5.27,5.63),(0,0,1.03),47)
+            # Stay on the handle side throughout the descent. The reverse
+            # angle used to flip the screen direction just as the box moved.
+            u = ease(f,1,71)
+            shot(cam,f,(4.36,-6.8+.38*u,2.38-.24*u),(.38,0,1.14-.31*u),45)
+        else:
+            push = ease(f,1,38)
+            shot(cam,f,(3.766,-6.456+.72*push,1.29-.18*push),(.389+.35*push,0,.914),44)
     else:
         # Four scanners dip in sequence. One lift, a little overshoot and settle.
         lift = .55*ease(f,72,93)-.06*ease(f,93,100)+.009*ease(f,100,107)

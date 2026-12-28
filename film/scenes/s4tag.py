@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 film = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(film),str(film/'scenes'),str(film/'board')]
+from four_common import dialogue
 from four_kitchen import (V, kit, primm, moods, pose, box, egg, letters, group, motion,
                           where, stand, put, X, Yt, key, shot, jumps, render, span, parse, ease)
 from heroes import daughter
@@ -53,7 +54,7 @@ for name,at in starts.items():
     if name:
         who = lad if name in ('odds','robots') else kid
         speech = json.loads((film/'sound/board/dinner'/f'{name}.json').read_text())
-        motion.speak(who.face,speech['letters'],at+7)
+        dialogue(who.face,speech['letters'],at+7)
 for f in (18,93,207,306): motion.blink(kid.face,f)
 for f in (50,167,270): motion.blink(lad.face,f)
 for f in frames:

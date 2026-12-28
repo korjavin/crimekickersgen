@@ -6,6 +6,7 @@ import sys
 import numpy as np
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from four_common import dialogue
 from four_kitchen import (kit, fx, phoboman, tiebi, rtv02, children, V, pose, box,
                           group, egg, kitchen, potato, tray, ivory, brass, pi, math, off,
                           parse, span, put, where, key, shot, jumps, render, X, Zt, ease, motion, stand, FILM)
@@ -150,8 +151,8 @@ bread = json.loads((FILM/'sound/board/dinner/bread.json').read_text())
 split = bread['said'][1].rindex(' ')
 _,lo,hi = bread['letters'][split]
 cut = (lo+hi)/2
-motion.speak(h.face,bread['letters'][:split],8)
-motion.speak(h.face,[(k,a-cut,b-cut) for k,a,b in bread['letters'][split+1:]],188)
+dialogue(h.face,bread['letters'][:split],8)
+dialogue(h.face,[(k,a-cut,b-cut) for k,a,b in bread['letters'][split+1:]],188)
 
 
 def pulse(f,centre,width=3):

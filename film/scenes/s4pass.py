@@ -10,6 +10,7 @@ import bpy
 import numpy as np
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+from four_common import dialogue
 from four_kitchen import (V, kit, things, fx, group, primm, windman, hands, motion,
                           phoboman, tiebi, moods, pose, box, egg, sitting,
                           where, reach, look, put, up, key, shot, jumps, render,
@@ -117,7 +118,7 @@ def pass_pose(f, spot, turn, target, base, laugh):
 
 
 line = Path(__file__).resolve().parents[1]/'sound/board/dinner/last.json'
-motion.speak(wind.face,json.loads(line.read_text())['letters'],8)
+dialogue(wind.face,json.loads(line.read_text())['letters'],8)
 
 
 for f in frames:

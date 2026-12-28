@@ -11,6 +11,13 @@ sys.path.insert(0, str(FILM / 'board'))
 from shots_four import SHOTS, G, M, W, P, F, X, N
 from audio_four import AT
 
+def dialogue(face, letters, start):
+    """Keep listeners still until their cue, including gaps between takes."""
+    import motion
+    face.set(start-1,a=0,e=0,o=0)
+    motion.speak(face,letters,start)
+
+
 def shot_frames(name):
     _,_,_,lines,minimum=next(s for s in SHOTS if s[0]==name)
     t=.4
@@ -73,7 +80,7 @@ class Board:
             for role,start,name in takes[scene]:
                 local = FILM/'sound'/'board'
                 path = (local if name[0].isdigit() else local/'dinner')/(name+'.json')
-                motion.speak(cast[role].face,json.loads(path.read_text())['letters'],start)
+                dialogue(cast[role].face,json.loads(path.read_text())['letters'],start)
             return
         voices = {M:'M',W:'W',P:'P',F:'F',X:'X',N:'N',G:'G'}
         for v,at,path in self.lines.values():

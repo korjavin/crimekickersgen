@@ -29,6 +29,11 @@ def movie(out, stop, sounds, want):
         step = s.frame_step = 2
         s.render.resolution_x,s.render.resolution_y,s.render.resolution_percentage = 768,432,100
         s.eevee.taa_render_samples = 3
+    if os.getenv('FOUR_SYNC_PREVIEW') == '1':
+        # Lip sync requires every frame, including brief mouth closures.
+        step = s.frame_step = 1
+        s.render.resolution_x,s.render.resolution_y,s.render.resolution_percentage = 640,360,100
+        s.eevee.taa_render_samples = 2
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGB'
     s.render.image_settings.compression = 4

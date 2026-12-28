@@ -139,7 +139,29 @@ for speaker, start, line in (
         space = next(i for i in reversed(range(len(letters))) if letters[i][0]==' ')
         cut = sum(letters[space][1:])/2
         letters = [(char,a-cut,b-cut) for char,a,b in letters[space+1:]]
-    motion.speak(speaker.face,letters,start)
+    # Blender extrapolates the first vowel backwards and interpolates
+    # between takes. Keep silent listeners at rest right up to each line.
+    speaker.face.set(start-1,a=0,e=0,o=0)
+    if line == 'invite':
+        # Mouth poses at 24 fps relative to "Tonight". Avoid sounding
+        # silent letters (night, friend) or flapping through the pauses.
+        beats = [
+            (0,'e',.25),(4,'o',.74),(7,'e',.32),(10,'a',1),(13,'e',.62),(16,'',0),
+            (34,'',0),(35,'o',.56),(37,'e',.95),(40,'e',.28),(42,'e',.82),(45,'',0),
+            (47,'e',.34),(48,'a',.91),(50,'o',.72),(54,'',0),
+            (58,'',0),(61,'o',.63),(64,'e',.31),(66,'e',1),(69,'e',.27),
+            (72,'a',.51),(75,'',0),
+            (96,'',0),(99,'a',.92),(102,'o',.6),(104,'',0),(107,'e',.21),
+            (110,'o',.94),(113,'e',.32),(116,'o',.65),(118,'',0),
+            (121,'a',.77),(124,'e',.26),(126,'',0),
+            (142,'',0),(144,'a',.97),(148,'e',.28),(150,'e',.58),(153,'o',.94),
+            (157,'',0),(163,'',0),(165,'a',.85),(167,'e',.51),(168,'',0),
+            (170,'e',.35),(172,'e',1),(175,'',0),(179,'a',.87),(181,'e',.28),
+            (184,'e',.59),(186,'e',.29),(189,'e',1),(192,'e',.26),(195,'',0)]
+        for offset,shape,weight in beats:
+            speaker.face.set(start+offset,**{k:weight if k==shape else 0 for k in 'aeo'})
+    else:
+        motion.speak(speaker.face,letters,start)
     speech.setdefault(id(speaker),[]).append((start,start+round(letters[-1][-1]*24)))
 
 crew = (dad,pho,lad,wind)
@@ -296,6 +318,17 @@ def crate_pose(f,i):
 
 
 def framing(f,index,view,t,length):
+    # Cut in the pauses of the invitation. Show the four place settings
+    # on "All four", then both speaker and guest through the last syllable.
+    if 138 <= f <= 361 and not decision:
+        for start,end,angle in ((138,232,2),(233,279,1),(280,345,15),(346,361,3)):
+            if start <= f <= end:
+                view,t,length = angle,f-start,end-start+1
+                break
+    # Keep Tiebi in view for "Would you pass the butter" before cutting
+    # to the plate. The opposite bench is listening to his request.
+    if 932 <= f <= 1021:
+        view,t,length = 10,f-932,90
     eye,aim,lens = VIEWS[view]
     u = ease(t,0,length-1)
     if 786<=f<878:
