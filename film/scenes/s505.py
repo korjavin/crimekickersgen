@@ -117,7 +117,7 @@ if name in ('505a','505i','505h'):
             shot(cam,f,(-.48+.12*a,-.43,.85),(0,.265,.65),64)
     else:
         if name=='505a':
-            next(x for x in trunk.children if x.name.startswith('chest lid')).rotation_euler.x=-1.85
+            next(x for x in trunk.children if x.name.startswith('chest lid')).rotation_euler.x=-2.46
         if name=='505i':
             leave=Stroll(lady,(-.51,.02,0),(-.51,-1.7,0),83,speed=.76)
         for f in frames:
@@ -131,16 +131,16 @@ if name in ('505a','505i','505h'):
             if not first and f>=83:
                 a,r,spot,turn=leave.at(f)
                 base=(a,r)
-            prop(trunk,f,(-.22*drift,spot.y-.54,0))
+            prop(trunk,f,(-.22*drift,spot.y-(1.01 if first else .54),0))
             p=(.16-.245*t,-.34,1.37-.085*t) if first else (-.72,spot.y-.33,1.07)
-            e=(-.58,-.34,1.15) if first else (-.24+.32*t+.28*release,-.32,1.2+.22*release)
+            e=(-.58,-.34,1.15) if first else (-.24+.32*t+.025*release,-.32-.19*release,1.2+.22*release)
             ml=hold((.94,-.32,.95+.5*show),(1,0,.2),(0,0,1),0)
             mr=pinch((p[0]+.03-.068*t,p[1]-.027,p[2]-.054*t),(-1,0,-.15),.6,1-release) if first else pinch((e[0]+.012,e[1],e[2]-.04),(-1,0,.1),.55,t)
             # Stand close enough for both pairs of fingers to meet. Keep
             # the magician's feet behind the open lid during the key pass.
             step=V((-.085,.126,0)) if first else V((-.068,0,0))
             mr=(V(mr[0])+step,*mr[1:])
-            mg=pose(m,f,V((.385,.045,0))+step,-.77,(0,-3,1.12),{'L':ml,'R':mr},lean=.14*sin(t*pi),tilt=.085*sin(f*.096))
+            mg=pose(m,f,V((.385,.045,0))+step,-.77 if first else -.09,(0,-3,1.12),{'L':ml,'R':mr},lean=.14*sin(t*pi),tilt=.085*sin(f*.096))
             targets={'L':pinch((p[0]+.022,p[1],p[2]),(1,0,.1),.57,t) if first else pinch((e[0]-.047,e[1],e[2]),(1,0,.1),.55,1-release),
                      'R':hold((e[0],e[1],e[2]-.04),(0,0,1),(0,1,0),.32) if first else pinch(p,(-1,0,0))}
             if drift:
@@ -158,7 +158,7 @@ if name in ('505a','505i','505h'):
                 hand_b=grip_point(m,mg,'R')-V((.056,.014,.033))
                 prop(env,f,hand_a.lerp(hand_b,take))
                 prop(coin,f,grip_point(lady,cg,'R'))
-            if first: shot(cam,f,(0,-4.50+.32*t,2.64),(0,-.22,1.10),42)
+            if first: shot(cam,f,(0,-4.96+.20*t,2.46),(0,-.48,1.04),42)
             else: shot(cam,f,(.9*drift,-3.18+.36*t-2*drift,1.49+.54*drift),(0,-.24-.83*drift,1.39-.47*drift),42-10*drift)
 
 

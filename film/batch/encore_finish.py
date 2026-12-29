@@ -50,7 +50,7 @@ def captions():
         b=min(a+max(duration+.12,1),entries[i+1][0]/24-.05 if i+1<len(entries) else total/24)
         assert a<b
         blocks.append((a,b,text))
-    for k,d,words in [('504f',.3,'[sneezes]'),('511b',.85,'[three slow claps]')]:
+    for k,d,words in [('504f',.3,'[Girl sneezes]'),('510c',1.25,'[Primm sneezes]'),('511b',.85,'[three slow claps]')]:
         a=START[k]/24+d
         blocks.append((a,a+(3.1 if k=='511b' else 1),words))
     blocks.sort()
@@ -74,13 +74,24 @@ def mix():
             add(src,f/24,v+'loudnorm=I=-17:TP=-2:LRA=9,aresample=48000')
     for k,fx in AT.items():
         for effect,delay in fx:
-            level=-23 if effect in ('five_three','five_sneeze','five_bell','five_slam') else (-39 if effect=='five_room' else -28)
+            level=-23 if effect in ('five_three','five_achoo','five_sneeze','five_bell','five_slam') else (-39 if effect=='five_room' else -28)
             add(BOARD/'fx'/f'{effect}.mp3',START[k]/24+delay,
                 'volume=2.2' if effect=='five_key' else f'loudnorm=I={level}:TP=-4:LRA=9,aresample=48000')
     for key,first,last,_ in cues:
         d=(START[last]+timing(last)[0]-START[first])/24
-        add(BOARD/f'music/five_{key}.mp3',START[first]/24,
-            f'atrim=end={d},loudnorm=I=-30:TP=-5:LRA=9,aresample=48000,afade=in:d=0.25,afade=out:st={d-1}:d=1')
+        # Hit the first movement of each act, after the narration and
+        # applause. Fit the full recordings without pitching them up.
+        start=START[{'moon_show':'503b','encore_show':'510a'}.get(key,first)]/24
+        seconds=(START[last]+timing(last)[0])/24-start
+        fade_in,fade_out=(.15,.45) if key.endswith('_show') else (.25,1)
+        level=-24 if key.endswith('_show') else -30
+        tempo=f'atempo={d/seconds},' if key.endswith('_show') else ''
+        duck=''
+        if key=='encore_show':
+            t=START['510c']/24-start
+            duck=f"volume='1-0.98*clip((t-{t+.81})/0.18,0,1)+0.98*clip((t-{t+3.38})/0.22,0,1)':eval=frame,"
+        add(BOARD/f'music/five_{key}.mp3',start,
+            f'atrim=end={d},{tempo}loudnorm=I={level}:TP=-5:LRA=9,aresample=48000,{duck}afade=in:d={fade_in},afade=out:st={seconds-fade_out}:d={fade_out},atrim=end={seconds}')
     chain=';'.join(filters)+';'+''.join(f'[a{i}]' for i in range(len(filters)))
     chain+=f'amix=inputs={len(filters)}:normalize=0:duration=longest,alimiter=limit=0.94:level=0:latency=1,apad,atrim=end_sample={total*2000}[out]'
     run('-filter_complex_threads',2,*inputs,'-filter_complex',chain,'-map','[out]','-ar',48000,'-c:a','pcm_s16le',OUT/'mix.wav')

@@ -186,18 +186,18 @@ if name in ('508d','508e','509a','509b'):
             at=hold_hat(m,f,(.43,5.45,0),-.59,h,(.098,5.04,1.195),(0,5.05,1.15),.13)
             m.face.set(f,scared=.81)
             prop(lining,f,at+V((0,0,-.139+.178*pull)))
-            center=at+V((-.26*rise,0,-.160+.403*pull))
+            center=at+V((-.134*rise,-.04*rise,-.160+.403*pull))
             turn_over=ease(f,30,58) if not first else 0
             hand=center+V((-.05-.12*(1-reach),-.015,-.26*(1-reach)))
             target=grip(hand+V((0,0,.065*turn_over)),(.45,0,1-.94*pull),(0,1-turn_over,-turn_over),.38+.19*turn_over)
-            pm,pw=pose(p,f,(-.415,5.26,0),.89,at,{'L':target},lean=.235*(1-rise))
+            pm,pw=pose(p,f,(-.415,5.41,0),.12,at,{'L':target},lean=.235*(1-rise))
             edge=tips(p,pw,pm,'L')+V((.053,-.013,-.035))
             prop(env,f,center.lerp(edge,turn_over),(pi*.5*(1-pull),0,0))
             if first:
                 phase.at(f,.69*(ease(f,5,21)-ease(f,60,91)),tips=.9*reach,near=.8*reach)
                 shot(cam,f,(.085,4.14-.13*(1-reach),.83+.24*reach),(.078,5.04,1.11),61)
             else:
-                shot(cam,f,(.008,4.09-.9*pull,1.56),(.041-.12*rise,5.04,1.175+.24*pull),61)
+                shot(cam,f,(.008,4.09-1.42*pull,1.56),(.041-.12*rise,5.04,1.175+.24*pull),56)
     if name=='509a':
         d=ready(daughter.build(),6)
         retrieve=Stroll(d,(-.08,3.54,0),(.041,4.84,0),5,speed=.98)
@@ -215,16 +215,19 @@ if name in ('508d','508e','509a','509b'):
             prop(h,f,hand,(pi*(1-show),0,0))
             for i,link in enumerate(chain):
                 prop(link,f,hand+V((.05+.021*sin(.22*f)*i/10,-.06,-.017*i*show)))
-            switch=ease(f,1,29)
-            q=V((-.182-.473*switch,5.06,1.355-.075*switch-.185*bow))
-            pm,pw=pose(p,f,(-.365,5.48,0),.16,(.39,5.48,1.63),{
-                'R':pinch(q+V((-.05,0,.03)),(-.2,-1,.3),weight=ease(f,1,12)),
-                'L':grip((q+V((.04,0,0))).lerp(V((-.121,5.19,.957-.12*bow)),ease(f,17,29)),(0,0,-1))},lean=.22*bow)
-            edge=tips(p,pw,pm,'R')+V((.042,-.018,-.034))
-            prop(env,f,q.lerp(edge,ease(f,3,12)))
+            # Start on the same hand as the extraction. Bring the other
+            # glove to the opposite corner before moving the envelope left.
+            switch=ease(f,17,35)
+            q=V((-.15-.19*ease(f,1,14)-.32*switch,4.99,1.43-.13*switch-.185*bow))
+            pm,pw=pose(p,f,(-.365,5.48,0),.08,(.39,5.48,1.63),{
+                'R':pinch(q+V((-.052,0,.03)),(.26,-1,.12),weight=ease(f,1,13)),
+                'L':pinch(q+V((.052,0,.03)),(-.26,-1,.12),weight=1-switch)},lean=.22*bow)
+            give=tips(p,pw,pm,'L')+V((-.05,-.017,-.034))
+            take=tips(p,pw,pm,'R')+V((.05,-.017,-.034))
+            prop(env,f,give.lerp(take,ease(f,13,17)))
             a,r,spot,turn=retrieve.at(f)
             put(d,f,a,r,spot,turn)
-            shot(cam,f,(1.59,2.19,1.48),(.123,5.31,1.351),48)
+            shot(cam,f,(.48,1.95,1.48),(.123,5.31,1.30),48)
     if name=='509b':
         d=ready(daughter.build())
         links=[egg((0,0,0),(.009,.009,.012),GOLD,0) for i in range(15)]

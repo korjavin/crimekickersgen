@@ -112,17 +112,32 @@ class parent:
         orb(h,(0,0,z-.235),(wide,.136,.312),top)
         orb(h,(0,0,z-.041),(wide+.035,.126,.115),top)
         orb(h,(0,0,z+.049),(.061,.067,.102),skin)
-        # Folded collars, with no contrasting appliqué across the chest.
+        # Layered shirt, lapels and a button placket. The palette follows
+        # each seat so reverse angles preserve the same costume.
+        trim=['#263d6e','#154c41','#532139','#482651','#86411f'][n%5]
+        linen=['#eaf7ff','#fff1c8','#f1cd9b','#ffcfae'][n%4]
+        orb(h,(0,-.12,z-.058),(.059,.016,.083),linen)
+        orb(h,(0,-.133,z-.24),(.013,.009,.12),trim)
         for s in (-1,1):
-            orb(h,(s*.047,-.125,z-.068),(.031,.014,.078),top,-s*.44)
-            orb(h,(s*.045,-.129,z-.019),(.017,.011,.036),'#f4cf97',s*.69)
-        for q in range(3): orb(h,(0,-.138,z-.17-.068*q),(.009,.005,.009),'#ffc04f')
+            orb(h,(s*.052,-.135,z-.075),(.024,.012,.097),trim,s*.49)
+            orb(h,(s*.042,-.144,z-.027),(.019,.009,.040),linen,-s*.59)
+            orb(h,(s*.133,-.106,z-.29),(.046,.012,.011),trim,-s*.22)
+        for q in range(3): orb(h,(0,-.144,z-.17-.068*q),(.009,.005,.009),'#ffc04f')
+        if n%4==0:
+            orb(h,(0,-.151,z-.045),(.021,.013,.024),'#a93037')
+            orb(h,(0,-.15,z-.088),(.016,.009,.043),'#c73836')
+        if n%4==1:
+            orb(h,(-.085,-.146,z-.104),(.024,.01,.024),'#eaaa33')
+            orb(h,(-.085,-.156,z-.104),(.014,.007,.014),'#177780')
         self.head=g=empty('parent.head',h,(0,-.018,z+.21))
         g.scale=(1+.038*(n%4),1,1.08+.03*(n%3))
         orb(g,(0,0,0),(.116,.115,.154),skin)
         orb(g,(0,-.033,-.054),(.092,.083,.101),skin)
         orb(g,(0,-.124,-.031),(.021,.032,.024),skin)
         self.mouth=orb(g,(0,-.112,-.084),(.035,.007,.012),'#641f2f',animated=True)
+        # Normalised mouth children follow the animated jaw.
+        orb(self.mouth,(0,-.76,-.44),(.65,.27,.39),'#e57c71')
+        orb(self.mouth,(0,-.75,.55),(.78,.28,.245),'#fff4d8')
         if n==0:
             # The front-row father's brush moustache follows the jaw.
             for sign in (-1,1):
@@ -132,15 +147,20 @@ class parent:
         self.eyes=[]
         for sign in (-1,1):
             orb(g,(sign*.113,-.003,-.02),(.022,.019,.036),skin)
+            orb(g,(sign*.119,-.02,-.019),(.011,.005,.022),'#ab593e')
+            if n%5 in (1,3):
+                orb(g,(sign*.118,-.048,-.061),(.011,.011,.014),'#ffcb51')
             eye=empty('eye',g,(sign*.047,-.104,.006))
             self.eyes.append(eye)
             eye.scale=(.91,1,.66 if n==0 else .78 if n==1 else .83)
             if n%6==1:
                 orb(eye,(0,-.002,0),(.047,.016,.044),'#124f42')
                 orb(g,(0,-.119,.011),(.021,.006,.007),'#124f42')
-            orb(eye,(0,-.009,0),(.036,.017,.031),'#fff4d8')
-            orb(eye,(0,-.024,0),(.014,.006,.019),INK)
-            orb(eye,(-.005,-.03,.01),(.005,.002,.006),'*#fffaf0')
+            orb(eye,(0,-.008,.005),(.039,.017,.032),INK)
+            orb(eye,(0,-.011,0),(.036,.017,.031),'#fff4d8')
+            orb(eye,(0,-.025,0),(.017,.006,.022),['#633822','#216358','#314465'][n%3])
+            orb(eye,(0,-.03,0),(.011,.004,.016),INK)
+            orb(eye,(-.005,-.035,.01),(.005,.002,.006),'*#fffaf0')
             orb(g,(sign*.048,-.106,.054),(.037,.011,.009 if n==0 else .006),hair,sign*.10)
             if n==1:
                 for i in range(3): orb(g,(sign*(.056+i*.011),-.102+i*.004,-.042+.009*(i%2)),(.0035,.004,.004),'#a34e32')
@@ -157,10 +177,45 @@ class parent:
             if cut==3: orb(g,(0,.111,.156),(.069,.067,.067),hair)
         elif cut==2:
             orb(g,(.033,-.056,.129),(.118,.063,.071),hair,.33)
+        if _BATCH is None or n in (0,1):
+            # Fine ink and highlights for the foreground actors.
+            def stroke(points, color, width):
+                obj=kit.mesh('parent.line',kit.tube(
+                    [(*p,width*r,width*r) for p,r in zip(points,(.3,1,.75,.22))],
+                    n=12,m=8,wide=(0,1,0)),mat(color))
+                obj.parent=g
+            for sign in (-1,1):
+                stroke([(sign*x,y,a) for x,y,a in
+                        ((.015,-.113,.048),(.037,-.119,.061),(.065,-.108,.06),(.09,-.09,.043))],hair,.006)
+                stroke([(sign*x,y,a) for x,y,a in
+                        ((.027,-.116,-.024),(.046,-.113,-.031),(.064,-.103,-.029),(.076,-.093,-.022))],'#a5563a',.0019)
+                if n%6==1:
+                    stroke([(sign*x,y,a) for x,y,a in
+                            ((.029,-.12,.025),(.045,-.121,.034),(.065,-.12,.031),(.078,-.119,.02))],'*#70c6a9',.0028)
+                    orb(g,(sign*.102,-.072,.013),(.006,.051,.006),'#124f42')
+                if n==0:
+                    stroke([(sign*x,y,a) for x,y,a in
+                            ((.003,-.137,-.054),(.022,-.137,-.059),(.04,-.131,-.065),(.054,-.124,-.061))],'#3d201a',.004)
+            if cut==0:
+                for i in range(5):
+                    a=3.45+i*.58
+                    x,y,t=.106*math.cos(a),.094*math.sin(a)-.047,.107+.025*math.cos(3*a)
+                    stroke([(x+dx,y,t+dz) for dx,dz in ((-.031,.009),(-.012,.025),(.011,.023),(.025,.01))],'#92502e' if n==0 else hair,.005)
+            if cut in (1,3):
+                for i in range(3):
+                    stroke([(.03,-.12,.154-i*.009),(-.032,-.137,.145-i*.009),
+                            (-.086,-.133,.116-i*.009),(-.12,-.11,.087-i*.009)],'#d36a39' if n==1 else hair,.0034)
+            if n in (0,1):
+                for obj in list(g.children):
+                    if obj.type=='MESH' and obj.scale.x>.075 and obj.scale.y>.035 and obj.scale.x<.2:
+                        kit.ink_outline(obj,.02)
         self.parts={}
         for sign in (-1,1):
             upper=orb(h,(0,0,0),(.064,.062,1),top)
             sleeve=orb(h,(0,0,0),(.056,.05,1),top)
+            if _BATCH is None:
+                orb(sleeve,(0,0,.72),(.91,.97,.18),trim)
+                orb(sleeve,(0,0,.87),(.83,.88,.105),linen)
             wrist=orb(h,(0,0,0),(.036,.036,1),skin)
             palm=orb(h,(0,0,0),(.043,.027,1),skin)
             fingers=[orb(h,(0,0,0),(.011,.013,1),skin) for _ in range(5)]

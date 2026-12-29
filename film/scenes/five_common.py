@@ -7,13 +7,13 @@ from functools import lru_cache
 
 FILM = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(FILM/'board'), str(FILM)]
-from shots_five import SHOTS
+from shots_five import SHOTS, SPEECH_DELAY
 
 
 @lru_cache(None)
 def timing(name):
     _, _, _, lines, minimum = next(s for s in SHOTS if s[0] == name)
-    t = .4
+    t = SPEECH_DELAY.get(name, .4)
     cues = []
     for i, (v, text) in enumerate(lines):
         path = FILM/'sound/board'/f'{name}_{i}.mp3'

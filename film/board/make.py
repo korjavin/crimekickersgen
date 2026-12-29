@@ -58,7 +58,7 @@ def seconds(f):
 def sound(shot):
     """Records the lines of a shot. Returns its length in frames and [(voice, file, frame)]."""
     name, lines, least = shot[0], shot[3], shot[4]
-    said, t = [], .4
+    said, t = [], getattr(shots, "SPEECH_DELAY", {}).get(name, .4)
     for n, (voice, text) in enumerate(lines):
         f = FILM / f"sound/board/{name}_{n}.mp3"
         run(sys.executable, FILM / "voice.py", voice, text, f)

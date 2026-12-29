@@ -7,20 +7,23 @@ from audio_five import AT
 from encore_finish import START,BOARD
 
 
+# Keep high-frequency glints in the signal used for alignment.
+RATE=24000
+
 def pcm(path):
-    raw=subprocess.check_output(['ffmpeg','-v','error','-i',path,'-vn','-ar','8000','-ac','1','-f','f32le','-'])
+    raw=subprocess.check_output(['ffmpeg','-v','error','-i',path,'-vn','-ar',str(RATE),'-ac','1','-f','f32le','-'])
     return np.frombuffer(raw,dtype='<f4')
 
 
 def measure(mix,frame,voice):
-    at=round(frame*8000/24)
-    start=max(0,at-8000)
-    part=mix[start:at+len(voice)+8000]
+    at=round(frame*RATE/24)
+    start=max(0,at-RATE)
+    part=mix[start:at+len(voice)+RATE]
     n=1 << (len(part)-1).bit_length()
     corr=np.fft.irfft(np.fft.rfft(part,n)*np.fft.rfft(voice,n).conj(),n)
     i=corr[:len(part)-len(voice)+1].argmax()
     score=corr[i]/(np.linalg.norm(voice)*np.linalg.norm(part[i:i+len(voice)])+1e-12)
-    return (start+i-at)*24/8000,score
+    return (start+i-at)*24/RATE,score
 
 
 if __name__=='__main__':

@@ -2,6 +2,7 @@
 from shots import WHO, STYLE, N, M, D, P, W
 
 I = "George"
+SPEECH_DELAY = {'510c': 2.5}  # Wait for the sneeze and the catch.
 hall = " Small school auditorium, honey wood floor, deep teal curtain, pale plywood flat on stage, red seats, central aisle to rear double doors."
 man = " Slim magician with swept silver hair, pencil moustache, plum satin tails, white gloves and black top hat with gold ribbon."
 pair = " Freckled mother with auburn bob and green glasses, curly brown-haired father in a sky blue cardigan with a bare wrist."
@@ -66,7 +67,7 @@ SHOTS = [
     ('509e','P L','PRIMM hands THE COOK the red sun envelope. She puts it into the open blue chest herself. Parents surround magician at the exit reclaiming their belongings.'+man,[(M,'Encore!')],5),
     ('510a','D P','On stage THE GIRL points at the starry black flat. PRIMM walks around it into the light, openly carrying the glowing yellow moon disk.'+crowd,[],4),
     ('510b','D P','Both visible centre stage. THE GIRL conducts with one finger. PRIMM stretches on tiptoe to lift the yellow moon disk in his hands high above him. Starry wall.'+crowd,[],4),
-    ('510c','D P','THE GIRL tickles her nose. PRIMM hugs the yellow moon disk tightly with both arms, bracing for a sneeze. Starry backdrop.',[(P,'Don’t you dare.')],4),
+    ('510c','D P','THE GIRL rubs her nose. PRIMM sneezes instead and the moon jumps. She looks at him and smiles. Starry backdrop.',[(D,'Bless you!')],4),
     ('510d','D P','THE GIRL and PRIMM share a bow in the spotlight, both holding a single yellow moon disk.'+crowd,[],4),
     ('510z','','',[],3),
     ('511a','F D P','Show over. Empty seats. PHO-BOMAN switches off the spotlight. THE GIRL carries a small prop star, PRIMM carries the yellow moon disk to the exit.'+hall,[],4),
