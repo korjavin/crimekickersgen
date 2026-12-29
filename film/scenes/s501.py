@@ -387,14 +387,20 @@ def greeting():
             else:
                 shot(cam,f,(.014,-.922+.203*u,1.49),(.061-.069*lift,-.024,1.182),56)
         else:
-            lower=e(f,14,54)
-            pull=e(f,55,72)
-            p=(.036,-.207,1.265-.254*lower)
-            key(loot,f,location=p,rotation_euler=(.12,.34,0))
-            pose(man,f,(-.109,.261,0),.255,(.06,-.31,1.028),{
-                'L':((p[0]+.007,p[1],p[2]+.051+.241*pull),(.045,0,-1),(0,-1,0),.55-.42*pull),
+            # Let the upper bracelet follow the glove, then release it
+            # just inside the hat. Six frames of free fall onto the lining.
+            lower=e(f,7,43)
+            pull=e(f,47,63)
+            tip=(.052,-.217,1.289-.136*lower+.212*pull)
+            bones,world=pose(man,f,(-.103,.184,0),.255,(.06,-.31,1.028),{
+                'L':(tip,(.045,-.18,-1),(0,-1,.18),.87-.73*pull),
                 'R':((-.098,-.191,1.123),(0,-1,.2),(1,0,0),.59)},lean=.172)
-            shot(cam,f,(.048,-.85,1.967-.081*u),(.05,-.20,1.131),73)
+            mid=world @ bones['middle2.L'].translation
+            angle=.34
+            held=mid-V((.066*sin(angle),.004,.066*cos(angle)))
+            fall=min(1,max(0,(f-43)/6))**2
+            key(loot,f,location=held.lerp(V((.036,-.207,1.011)),fall),rotation_euler=(.12,angle,0))
+            shot(cam,f,(.048,-.928,1.82-.053*u),(.05,-.20,1.182-.056*lower),58)
 
 if name.startswith('502'):
     greeting()

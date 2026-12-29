@@ -13,6 +13,7 @@ from heroes import daughter
 from five_common import begin, speak
 from four_kitchen import V, Stroll, where, stand, put, phoboman, windman
 import fx
+from s07_people import tips
 
 out,name,stop,frames,want,cam=begin(sys.argv)
 rng = random.Random(504)
@@ -91,7 +92,7 @@ elif name=='504d':
         for i in [1,2]:
             h=people[0,i]
             a=math.sin(.48*f+i)
-            key(h.mouth,f,scale=(1.34,.9,1.67+.61*a))
+            key(h.mouth,f,scale=(.038,.009,.023+.008*a))
             key(h.head,f,rotation_euler=(-.22+.12*a,.05*a,-.23+.07*a))
         shot(cam,f,(1.27,-2.49+.18*ease(f,1,stop),1.32),(1.38,0,1.14),49)
 elif name.startswith('511'):
@@ -133,7 +134,7 @@ else:
     motion.blink(lad.face,42)
     if name=='504g':
         # Mask knees behind the lower section of the star flat.
-        box(.45,.32,.395,1.05,.01,.79,'*#0e1028',0)
+        box(.45,.32,.325,1.05,.01,.65,'*#0e1028',0)
     phase=fx.Phase(lad,wall=((0,.65,0),(0,-1,0))) if name in ('503c','504b','504g') else None
     if name=='507a':
         walk=Stroll(lad,(1.37,.7,0),(.41,-.16,0),7,speed=.84)
@@ -164,6 +165,7 @@ else:
             lift={'504a':ease(f,4,62),'504b':1,'504c':1,'504f':1,'504g':1}.get(name,0)
             x=.35+.17*lift
             z=.69+.65*lift+.022*math.sin(f*.1)
+            if name=='503d': z=.24+.45*ease(f,46,stop)
             if name=='504c':
                 x+=.43*math.sin(u*math.pi)
                 z-=.25*math.sin(u*math.pi*2)
@@ -183,14 +185,16 @@ else:
                 x,z=-.48,.67-.16*bow
             at=(x-.25,1.015-.301*peek,-.25*peek-.31*(1-lift))
             turn=.02
-            hand={'L':((x,.57,z),(0,-1,.05),(0,0,1),.29)}
+            hand={'L':((x,.48 if name=='504b' else .57,z),(0,-1,.05),(0,0,1),.29)}
+            if name=='504g':
+                hand={'L':((x+.056,.21,z+.085),(0,-1,-.28),(0,0,1),.29)}
             if phase: phase.at(f,.52 if name=='504b' else .68*peek,near=.8)
         elif name=='507a':
             a,r,at,turn=walk.at(f)
             base=(a,r)
             girl=(-.12,-.14,0)
             target=girl[:2]+(1.05,)
-            hand={'R':((.13,-.32,.81),(-1,0,0),(0,-1,0),.52,ease(f,37,56))}
+            hand={'R':((.065,-.32,.746),(-1,0,-.17),(0,-1,0),.52,ease(f,37,56))}
         elif name=='507b':
             hand={'R':((.37,-.24,1.3),(.48,.8,.42),(1,0,0),.4,ease(f,6,26))}
             target=(.05,-4,3.8)
@@ -226,13 +230,19 @@ else:
             hands={'L':((x,.45,z-.03),(.4,1,0),(0,0,1),.43,give)}
         if name=='504e':
             hands={k:((x+s*.18,y-.03,z-.075),(-s,-.2,0),(-s,0,.4),.37) for k,s in [('L',1),('R',-1)]}
+        if name=='510c':
+            tickle=ease(f,1,13)-ease(f,33,51)
+            hands={'L':((-.46+.028*math.sin(f*.62),-.36,1.10),(-.20,.5,.75),(0,1,.1),.3,tickle)}
         if name=='507a':
-            hands={'L':((.13,-.32,.81),(1,0,.13),(0,-1,0),.5)}
+            hands={'L':((.17,-.32,.885),(1,0,.17),(0,-1,0),.5)}
         kid.face.set(f,happy=.58*(1-sneeze),amazed=.59*peek,worried=.47*sneeze)
         pose(kid,f,girl,.45,(x,-.18,z-1.8*sneeze) if track else (.43,-.05,1.42),
              hands,lean=.46*sneeze+.52*bow,tilt=-.09*lift+.13*sneeze)
         lad.face.set(f,sad=.64*(name.startswith('503') or name.startswith('507')),smile=.6*bow)
-        pose(lad,f,at,turn,target,hand,lean=.53*peek+.45*bow,tilt=nod,base=base)
+        bones,world=pose(lad,f,at,turn,target,hand,lean=.53*peek+.45*bow,tilt=nod,base=base)
+        if name=='510d':
+            centre=(tips(lad,world,bones,'L')+tips(lad,world,bones,'R'))*.5
+            key(moon,f,location=centre+V((0,-.015,.035)))
         eye=(0,-4.78+.22*u,1.06)
         focus=(0,.17,.95)
         lens=48
@@ -256,6 +266,10 @@ else:
         if name in ('510b','510c'):
             eye=(0,-5.53+.12*u,1.1)
             focus=(0,.13,1.04)
+        if name=='510c':
+            # Make the repeat sneeze legible before his warning.
+            eye=(-.14,-3.84-.68*ease(f,1,42),1.27)
+            focus=(-.12,.01,1.28)
         if name in ('507a','510a'):
             eye=(.61,-4.74,1.1)
             focus=(.5-.35*u,.13,.98)

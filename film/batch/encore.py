@@ -18,6 +18,7 @@ PROD=OUT/'render'
 
 
 def script(k):
+    if k=='510z': return 's17_card'
     if k.startswith(('501','502')): return 's501'
     if k.startswith(('505','506')) or k=='507e': return 's505'
     if k.startswith(('508','509')): return 's508'
@@ -70,7 +71,7 @@ def make(k,resume):
 
 if __name__=='__main__':
     args=[a for a in sys.argv[1:] if a!='--resume']
-    names=[k for k,*_ in SHOTS if k not in ('500a','510z') and (not args or k.startswith(tuple(args)))]
+    names=[k for k,*_ in SHOTS if k!='500a' and (not args or k.startswith(tuple(args)))]
     assert names
     failed=[]
     for k in names:

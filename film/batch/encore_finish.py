@@ -89,13 +89,11 @@ def mix():
 def join():
     # Conform the actual 1080p invitation independently of the 720p animatic.
     intro=OUT/'opening.mp4'
-    end=OUT/'end.mp4'
     opts=['-an','-c:v','libx264','-preset','veryfast','-crf',16,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
     run('-ss',5719/24,'-i',SOURCE,'-frames:v',332,*opts,intro)
-    run('-loop',1,'-framerate',24,'-i',OUT/'title.png','-vf','scale=1920:1080','-frames:v',72,*opts,end)
     paths=[]
     for k in START:
-        path={'500a':intro,'510z':end}.get(k,PROD/k/'picture.mp4')
+        path=intro if k=='500a' else PROD/k/'picture.mp4'
         assert length(path)==timing(k)[0],k
         paths.append(f"file '{path.relative_to(OUT)}'")
     playlist=OUT/'sequence.txt'

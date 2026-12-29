@@ -1,4 +1,4 @@
-"""Card with the name of the film: [CARD="PART TWO"] blender -b --python scenes/s17_card.py -- <out dir> [title|end|title3|end3|title4|end4] [half] [first-last | frame frame ...]
+"""Card with the name of the film: [CARD="PART TWO"] blender -b --python scenes/s17_card.py -- <out dir> [title|end|title3|end3|title4|end4|510z] [half] [first-last | frame frame ...]
 CARD is the lower line; without it this is the end card of film one. title and end: the two cards of film two, with their music; title3 and end3: film three. Part four uses music spanning multiple scenes in its board."""
 import math, os, sys
 from pathlib import Path
@@ -12,7 +12,8 @@ from scene import ease, jumps, key, render, shot
 from sets.home import patches
 from sets.vehicles import letters
 
-CARDS = {"title4": ("PART FOUR", 96, []), "end4": ("END OF PART FOUR", 120, []),
+CARDS = {"510z": ("END OF PART FIVE", 72, []),
+         "title4": ("PART FOUR", 96, []), "end4": ("END OF PART FOUR", 120, []),
          "title": ("PART TWO", 96, [("board/music/two_title", 1, .55)]), "end": ("END OF PART TWO", 210, [("fx/ending_tail", 1, .55)]),
          "title3": ("PART THREE", 96, [("board/music/three_title", 1, .55)]), "end3": ("END OF PART THREE", 210, [("board/music/three_end", 1, .55, 211)])}
 part = next((a for a in sys.argv if a in CARDS), None)

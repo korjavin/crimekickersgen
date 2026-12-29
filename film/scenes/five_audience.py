@@ -61,8 +61,8 @@ def bake_batch():
     _BATCH=None
 
 
-def orb(base,p,r,c,turn=0):
-    if _BATCH is not None:
+def orb(base,p,r,c,turn=0,animated=False):
+    if _BATCH is not None and not animated:
         o=SimpleNamespace(location=V(p),scale=V(r),rotation_euler=Euler((0,turn,0)),color=c)
         _BATCH.setdefault(base,[]).append(o)
         return o
@@ -122,7 +122,7 @@ class parent:
         orb(g,(0,0,0),(.116,.115,.154),skin)
         orb(g,(0,-.033,-.054),(.092,.083,.101),skin)
         orb(g,(0,-.124,-.031),(.021,.032,.024),skin)
-        self.mouth=orb(g,(0,-.112,-.084),(.035,.007,.012),'#641f2f')
+        self.mouth=orb(g,(0,-.112,-.084),(.035,.007,.012),'#641f2f',animated=True)
         if n==0:
             # The front-row father's brush moustache follows the jaw.
             for sign in (-1,1):
