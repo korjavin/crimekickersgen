@@ -209,7 +209,7 @@ if name in ('508d','508e','509a','509b'):
             M,W=pose(m,f,(.39,5.48,0),-.25,(0,2.1,1.03),{
                 'R':grip((-.178,5.26,1.176-.16*bow),(-1,0,.09),(0,0,1),.59,show),
                 'L':grip(hand+V((-.10,0,0)),(1,0,.18))},lean=.38*bow)
-            hand=tips(m,W,M,'L')+V((.119,0,0))
+            hand=tips(m,W,M,'L')+V((.158,0,.012))
             prop(h,f,hand,(pi*(1-show),0,0))
             for i,link in enumerate(chain):
                 prop(link,f,hand+V((.05+.021*sin(.22*f)*i/10,-.06,-.017*i*show)))
@@ -230,7 +230,7 @@ if name in ('508d','508e','509a','509b'):
             egg((0,-.011,0),(.038,.007,.038),'*#fff4cd',0),
             box(0,-.02,.011,.003,.003,.026,BLACK,0),
             box(.009,-.02,0,.02,.003,.003,BLACK,0),
-            [box(0,0,k*(.05+.014*j),.037,.011,.011,GOLD,.0007) for k in (-1,1) for j in range(5)]))
+            [box(0,0,k*(.05+.008*j),.037,.011,.011,GOLD,.0007) for k in (-1,1) for j in range(5)]))
         wallets=[group('wallet',lambda: (
             box(0,0,0,.135,.036,.091,tint,.002),
             box(.043,-.021,0,.042,.016,.034,'#bd8051',0))) for tint in ('#632438','#68412c')]
@@ -239,20 +239,33 @@ if name in ('508d','508e','509a','509b'):
             tug=ease(f,25,42)
             at=V((.74-.09*tug,5.04,1.185-.11*tug))
             M,W=pose(m,f,(.39,5.48,0),.11,at,{'L':grip(at+V((-.102,0,0)),(1,0,0))},lean=.23*tug)
-            at=tips(m,W,M,'L')+V((.119,0,0))
-            prop(h,f,at,(0,.27*tug,0))
-            end=at+V((-.064-.198*tug,-.045,-.155-.081*tug))
-            pose(d,f,(.242,4.806,0),1.37,at,{'L':grip(end,(1,0,0),(0,0,1),.48,reach)},lean=.16*reach)
+            at=tips(m,W,M,'L')+V((.158,0,.012))
+            # Stack flat inside the 100 mm bore. Let each item clear the
+            # lip along the local axis before it starts spinning sideways.
+            tilt=.12*tug
+            axis=V((sin(tilt),0,cos(tilt)))
+            prop(h,f,at,(0,tilt,0))
+            end=at+V((.035-.153*tug,-.05,-.155-.081*tug))
+            dm,dw=pose(d,f,(.383,4.834,0),1.37,at,{'L':grip(end,(1,0,0),(0,0,1),.48,reach)},lean=.16*reach)
+            contact=ease(f,14,23)-ease(f,30,38)
+            palm=tips(d,dw,dm,'L')
+            palm.z=min(palm.z,at.z-.075)
+            end=end.lerp(palm,contact)
             for i,o in enumerate(links):
-                prop(o,f,at.lerp(end,(i+1)/15))
+                prop(o,f,(at+V((.035,-.05,0))).lerp(end,(i+1)/15))
             for i,o in enumerate([watch]+wallets):
-                time=max(0,(f-29-7*i)/24)
-                drop=min(at.z-.05-.028*i,4.9*time*time)
-                prop(o,f,at+V((-.102+i*.132+.15*min(time,.5),-.048-.079*i,-drop)),
-                     (-pi/2*min(1,time*2),i+min(time,.5)*5,min(time,.5)*2))
-            follow_drop=ease(f,33,59)
-            shot(cam,f,(.45,3.54+.46*follow_drop,1.23-.44*follow_drop),
-                 (.632+.148*follow_drop,5.04-.134*follow_drop,1.214-.158*tug-.959*follow_drop),47+3*follow_drop)
+                time=max(0,(f-27-4*i)/24)
+                depth=(.042,.108,.174)[i]-4.9*time*time
+                spin=min(1,max(0,(-depth-.105)/.55))
+                floor=(.018,.021,.021)[i]
+                pos=at+axis*max(depth,(floor-at.z)/axis.z)
+                pos.x+=(-.092,.133,.336)[i]*spin
+                pos.y-=.088*i*spin
+                pitch=-pi*.5+sin(pi*spin)*(1.2,-1.3,1.8)[i]
+                prop(o,f,pos,(pitch,tilt*(1-spin),spin*(.38,-.58,.2)[i]))
+            follow_drop=ease(f,31,50)
+            shot(cam,f,(.45,3.54+.29*follow_drop,1.23-.44*follow_drop),
+                 (.74+.028*follow_drop,5.04-.077*follow_drop,1.214-.158*tug-1.024*follow_drop),44+6*follow_drop)
 
 
 if name in ('509f','509e'):
@@ -288,12 +301,12 @@ if name in ('509f','509e'):
             release=ease(f,48,69)
             drop=ease(f,68,103)
             fall=min(1,max(0,(f-94)/9))**2
-            at=V((-1.04-.415*move-.06*drop,4.897,1.31-.171*move-.257*drop-.592*fall))
+            at=V((-1.22-.433*move+.047*drop,4.897,1.31-.171*move-.257*drop-.592*fall))
             prop(coin,f,(-1.5,4.699,.645))
-            pm,pw=pose(p,f,(-.867,5.32,0),-.76,at,{'R':grip(at+V((.057,0,0)),(-1,0,0),(0,-1,0),.38,1-release)},lean=.134*move)
-            cm,cw=pose(cook,f,(-1.955,4.97,0),1.368,at,{'L':grip(at+V((-.06,0,.58*fall)),(1,0,0),(0,0,1),.31,move)},lean=.23*drop)
+            pm,pw=pose(p,f,(-.932,5.025,0),-1.11,at,{'R':grip(at+V((.057,0,0)),(-1,0,0),(0,-1,0),.38,1-release)},lean=.34*move*(1-release))
+            cm,cw=pose(cook,f,(-2.213,4.87,0),1.368,at,{'L':grip(at+V((-.06,0,.58*fall)),(1,0,0),(0,0,1),.31,move)},lean=.135*move+.095*drop)
             give=tips(p,pw,pm,'R')+V((-.048,-.018,-.015))
-            take=tips(cook,cw,cm,'L')+V((.057,-.039,.109+.06*drop))
+            take=tips(cook,cw,cm,'L')+V((.033,-.039,.097+.045*drop))
             held=give.lerp(take,ease(f,36,49))
             prop(env,f,held.lerp(at,fall),(-pi*.5*drop,0,.05))
             hpos=V((1.13,5.14,1.14))
@@ -303,7 +316,8 @@ if name in ('509f','509e'):
                 sign=1 if i else -1
                 person.arm(f,sign,(sign*.24,-.14,1.13),(sign*.22,-.38,1.29),(sign*.18,-.52,1.3+.04*sin(.121*f)))
                 key(person.head,f,rotation_euler=(.06*sin(f*.27),.02,.08))
-            shot(cam,f,(-.55-.73*release,1.64+.91*release,1.73+.39*release),(-.172-1.30*release,5.13,1.11-.20*release),38+11*release)
+            pan=ease(f,4,43)
+            shot(cam,f,(-.68-.91*pan,1.64+.91*release,1.73+.39*release),(-.27-1.41*pan,5.13,1.11-.20*release),38+11*release)
 
 if name in ('508c','509a','509e'):
     if len(frames)==frames[-1]-frames[0]+1:

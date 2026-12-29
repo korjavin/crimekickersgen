@@ -209,7 +209,7 @@ if name in ('505c','505g','505d'):
         if reveal:
             loc=(0,-.47,1.175+.31*t)
             prop(silk,f,(-.01-.75*t,-.73+.25*t,1.31-.45*t+.48*sin(t*pi)),(.7*t,-.63*t,.18*t))
-            targets={'L':hold((.15,-.47,loc[2]),(-1,0,0),(0,0,1),.47),'R':hold((-.29-.38*t,-.59+.27*t,1.50-.41*t),(-.32,0,-1),(0,-1,0),.7)}
+            targets={'L':hold((.172,-.47,loc[2]),(-1,0,0),(0,-sin(t*1.53),cos(t*1.53)),.23),'R':hold((-.29-.38*t,-.59+.27*t,1.50-.41*t),(-.32,0,-1),(0,-1,0),.7)}
         else:
             t=ease(f,12,76) if name=='505c' else 1
             env=(.26-.26*t,-.48,1.62-.32*t)
@@ -217,7 +217,14 @@ if name in ('505c','505g','505d'):
             targets={'L':hold((env[0]+.056,env[1],env[2]+.01),(-1,0,.3),(0,-1,0),.55),'R':hold((-.27,-.67,.982+.51*t),(0,-1,-.28),(0,0,-1),.56)}
         grips=pose(m,f,(0,0,0),0,(0,-2,1.39-.47*t+.5*reveal),targets,lean=.21*t*(not reveal))
         if reveal:
-            prop(h,f,grip_point(m,grips,'L')-V((.142,0,0)),(pi+t*1.53,0,.25*t))
+            # Keep all four finger pads on the crown side of the brim
+            # while the audience looks into the tilted opening.
+            bones,world=grips
+            pads=[tips(m,world,bones,'L',n+'2.',n+'2.')
+                  for n in ('index','middle','ring','pinky')]
+            normal=V((0,-sin(t*1.53),cos(t*1.53)))
+            edge=pads[1]+normal*(max((p-pads[1]).dot(normal) for p in pads)+.017)
+            prop(h,f,edge-V((.132,0,0)),(pi+t*1.53,0,0))
         else:
             prop(red,f,grip_point(m,grips,'L')-V((.056,0,.01)))
             corner=grip_point(m,grips,'R')
@@ -317,11 +324,17 @@ if name in ('506a','506b','507e'):
         t=ease(f,9,47)
         let=ease(f,48,70)
         if first:
-            p=V((.28+.35*t+.27*let,-.44-.13*t+.18*let,1.36-.4*t+.1*let))
-            held=pose(m,f,(.11,-.79,0),2.16,(1.1,0,1.16),{
-                'L':hold(p+V((-.14,.03,0)),(.6,1,0),(0,0,1),.59,1-let),
-                'R':hold(p+V((.03,-.14,0)),(1,.15,0),(0,0,1),.51,1-let)},lean=.43*t*(1-let))
-            p=p.lerp(hat_centre(m,held),1-ease(f,45,52))
+            p=V((.38+.25*t+.27*let,-.44-.13*t+.18*let,1.36-.4*t+.1*let))
+            # Support opposite edges from below. Withdraw outwards before
+            # lowering the arms, once the parent has both hands on the rim.
+            turn=1.83
+            across=V((cos(turn),sin(turn),0))
+            release=ease(f,56,74)
+            held=pose(m,f,(-.047+.135*t,-.62,0),turn,(1.1,0,1.16),{
+                k:hold(p+across*(s*(.154+.12*let))-V((0,0,.024+.08*let)),
+                       -s*across,(0,0,1),.19,1-release)
+                for k,s in [('L',1),('R',-1)]},lean=.52*t*(1-release))
+            p=p.lerp(hat_centre(m,held)+V((0,0,.024)),1-ease(f,45,52))
             prop(h,f,p,(pi,0,0))
             for s in (-1,1):
                 rim=p+V((.108*s,.093,0))
@@ -336,9 +349,9 @@ if name in ('506a','506b','507e'):
             turn=.72-.46*let
             across=V((cos(turn),sin(turn),0))
             held=pose(m,f,(0,5.08,0),turn,(p.x,4.07,1.2),{
-                k:hold(p+across*(s*.125),-s*across,(0,0,1),.57,t)
+                k:hold(p+across*(s*.157)-V((0,0,.024)),-s*across,(0,0,1),.19,t)
                 for k,s in [('L',1),('R',-1)]},lean=.25*t*(1-let))
-            p=p.lerp(hat_centre(m,held),ease(f,42,49))
+            p=p.lerp(hat_centre(m,held)+V((0,0,.024)),ease(f,42,49))
             prop(h,f,p,(pi,0,turn))
             for s in (-1,1):
                 delta=p+V((s*.083,-.12,0))-actor.root.location
