@@ -96,3 +96,18 @@ def chest(opened=False):
         top=group('chest lid',lid,(0,.24,.723))
         top.rotation_euler.x=-1.73 if opened else 0
     return group('blue chest',make)
+
+
+def pinch(point, way, curl=.62, weight=1):
+    """Take a thin prop by its upper edge, palm down."""
+    return point, way, (0,0,-1), curl, weight
+
+
+def hanging_key():
+    """Pivot at the top of the bow, held between thumb and forefinger."""
+    def make():
+        egg((0,0,-.034),(.036,.009,.036),GOLD,.001)
+        egg((0,-.009,-.034),(.016,.004,.016),BLACK,0)
+        box(0,0,-.107,.014,.014,.095,GOLD,.001)
+        box(.016,0,-.146,.035,.014,.014,GOLD,.001)
+    return group('hanging key',make)

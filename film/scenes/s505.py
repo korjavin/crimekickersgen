@@ -8,7 +8,7 @@ import sys
 film=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(film),str(film/'scenes'),str(film/'board')]
 from five_common import begin,speak
-from five_magic import magician, chest, hat, envelope, GOLD, BLACK
+from five_magic import pinch, hanging_key, magician, chest, hat, envelope, GOLD, BLACK
 from four_kitchen import box, egg, group, shot, pose, key, ease, motion, kit, V, render, Stroll, put, mat
 from heroes import lunchlady, primm, daughter, windman
 from five_audience import audience,parent
@@ -97,7 +97,7 @@ if name in ('505a','505i','505h'):
     lady=ready(lunchlady.build(),False)
     m=ready(magician()) if name!='505h' else None
     trunk=chest(opened=name=='505a')
-    coin=lock_key()
+    coin=lock_key() if name=='505h' else hanging_key()
     env=envelope()
     if name=='505h':
         trunk.location=(0,.6,0)
@@ -110,14 +110,14 @@ if name in ('505a','505i','505h'):
             p=(0,.20+.14*a,.645)
             prop(coin,f,p,(0,angle,0))
             prop(env,f,(.54,.12,1.08))
-            glove=pose(lady,f,(.51,.3,-.48),-1.42,p,{'L':hold((-.018,p[1]-.10,.65),(-1,.03,.0),(0,-1,.0),.74)},lean=.24)
+            glove=pose(lady,f,(.51,.3,-.48),-1.42,p,{'L':hold((-.018,p[1]-.10,.65),(-1,.03,-.12),(-.32*sin(angle),-.22,-1),.68)},lean=.24)
             # Macro insert. Track the rotating grip tab of the key exactly.
-            tab=V((.042*cos(angle)-.027-.046*a,p[1]-.12,p[2]-.042*sin(angle)-.028))
+            tab=V((.028*cos(angle),p[1]-.129,p[2]+.025-.023*sin(angle)))
             key(lady.rig,f,location=V((.51,.3,-.48))+tab-grip_point(lady,glove,'L'))
             shot(cam,f,(-.48+.12*a,-.43,.85),(0,.265,.65),64)
     else:
         if name=='505a':
-            next(x for x in trunk.children if x.name.startswith('chest lid')).rotation_euler.x=-2.44
+            next(x for x in trunk.children if x.name.startswith('chest lid')).rotation_euler.x=-1.85
         if name=='505i':
             leave=Stroll(lady,(-.51,.02,0),(-.51,-1.7,0),83,speed=.76)
         for f in frames:
@@ -132,28 +132,32 @@ if name in ('505a','505i','505h'):
                 a,r,spot,turn=leave.at(f)
                 base=(a,r)
             prop(trunk,f,(-.22*drift,spot.y-.54,0))
-            p=(.22-.33*t,-.34,1.37-.085*t) if first else (-.72,spot.y-.33,1.07)
+            p=(.16-.245*t,-.34,1.37-.085*t) if first else (-.72,spot.y-.33,1.07)
             e=(-.58,-.34,1.15) if first else (-.24+.32*t+.28*release,-.32,1.2+.22*release)
             ml=hold((.94,-.32,.95+.5*show),(1,0,.2),(0,0,1),0)
-            mr=hold((p[0]+.086,p[1]-.027,p[2]),(-1,0,-.15),(0,0,1),.6,1-release) if first else hold((e[0]+.06,e[1],e[2]),(-1,0,.1),(0,-1,0),.36,t)
-            mg=pose(m,f,(.5,.045,0),-.54,(0,-3,1.12),{'L':ml,'R':mr},lean=.14*sin(t*pi),tilt=.085*sin(f*.096))
-            targets={'L':hold((p[0]-.02,p[1],p[2]),(1,0,.1),(0,0,1),.57,t) if first else hold((e[0]-.047,e[1],e[2]),(1,0,.1),(0,0,1),.38,1-release),
-                     'R':hold((e[0],e[1],e[2]-.04),(0,0,1),(0,1,0),.32) if first else hold(p,(1,0,0),(0,0,1),.61)}
+            mr=pinch((p[0]+.03-.068*t,p[1]-.027,p[2]-.054*t),(-1,0,-.15),.6,1-release) if first else pinch((e[0]+.012,e[1],e[2]-.04),(-1,0,.1),.55,t)
+            # Stand close enough for both pairs of fingers to meet. Keep
+            # the magician's feet behind the open lid during the key pass.
+            step=V((-.085,.126,0)) if first else V((-.068,0,0))
+            mr=(V(mr[0])+step,*mr[1:])
+            mg=pose(m,f,V((.385,.045,0))+step,-.77,(0,-3,1.12),{'L':ml,'R':mr},lean=.14*sin(t*pi),tilt=.085*sin(f*.096))
+            targets={'L':pinch((p[0]+.022,p[1],p[2]),(1,0,.1),.57,t) if first else pinch((e[0]-.047,e[1],e[2]),(1,0,.1),.55,1-release),
+                     'R':hold((e[0],e[1],e[2]-.04),(0,0,1),(0,1,0),.32) if first else pinch(p,(-1,0,0))}
             if drift:
                 targets['L']=hold((-.30,spot.y-.32,.82),(0,-1,-1),(0,0,-1),.31,drift)
             cg=pose(lady,f,spot,.46*(1-drift),(.37,-.31-2*drift,1.2),targets,lean=.09*t,base=base)
             # Drive the little props with the posed fingertips, crossing over
             # while both hands have reached the same object.
-            take=ease(f,50,59)
+            take=ease(f,55,58)
             if first:
-                key_grip=(grip_point(m,mg,'R')-V((.112,0,0))).lerp(grip_point(lady,cg,'L'),take)
-                prop(coin,f,key_grip,(0,0,1.57))
+                key_grip=grip_point(m,mg,'R').lerp(grip_point(lady,cg,'L'),take)
+                prop(coin,f,key_grip)
                 prop(env,f,grip_point(lady,cg,'R')+V((0,-.013,.028)))
             else:
-                hand_a=grip_point(lady,cg,'L')+V((.059,-.014,0))
-                hand_b=grip_point(m,mg,'R')-V((.059,.014,0))
+                hand_a=grip_point(lady,cg,'L')+V((.056,-.014,-.033))
+                hand_b=grip_point(m,mg,'R')-V((.056,.014,.033))
                 prop(env,f,hand_a.lerp(hand_b,take))
-                prop(coin,f,grip_point(lady,cg,'R'),(0,0,-1.1))
+                prop(coin,f,grip_point(lady,cg,'R'))
             if first: shot(cam,f,(0,-4.50+.32*t,2.64),(0,-.22,1.10),42)
             else: shot(cam,f,(.9*drift,-3.18+.36*t-2*drift,1.49+.54*drift),(0,-.24-.83*drift,1.39-.47*drift),42-10*drift)
 
@@ -290,11 +294,11 @@ if name=='505b':
     trunk.location=(-1.5,4.96,0)
     lady=ready(lunchlady.build(),False)
     wind=ready(windman.build(),False)
-    coin=lock_key()
+    coin=hanging_key()
     for f in frames:
         p=(-.82,5.32,1.08+.24*ease(f,5,50))
-        prop(coin,f,p,(0,0,.2))
-        pose(lady,f,(-1.3,5.53,0),.7,(0,-2,1.5),{'L':hold(p,(1,-.38,.16),(0,0,1),.5)})
+        cg=pose(lady,f,(-1.3,5.53,0),.7,(0,-2,1.5),{'L':pinch(p,(1,-.38,.16))})
+        prop(coin,f,grip_point(lady,cg,'L'))
         pose(wind,f,(.95,5.15,0),-.27,(0,-2,1.6),tilt=.12*sin(f*.037))
         shot(cam,f,(0,2.1,1.42),(-.18-.26*ease(f,7,90),5.08,1.05),27)
 
@@ -309,7 +313,7 @@ if name in ('506a','506b','507e'):
     if not first:
         trunk=chest()
         trunk.location=(-1.5,4.96,0)
-        coin=lock_key()
+        coin=hanging_key()
     if last:
         # The last parent pivots to meet the magician.
         actor=guests[4,1]
@@ -343,8 +347,8 @@ if name in ('506a','506b','507e'):
                 actor.arm(f,s,(s*.237,-.13,.728),tip+V((.05,.095,-.055)),tip)
             shot(cam,f,(1.31,-3.12+.32*t,1.53),(.48,-.41,1.39-.23*t),34+9*t)
         elif last:
-            prop(coin,f,(-.82,5.32,1.23))
-            pose(lady,f,(-1.3,5.53,0),.7,(0,4.4,1.38),{'L':hold((-.82,5.32,1.23),(1,-.38,.16),(0,0,1),.5)})
+            cg=pose(lady,f,(-1.3,5.53,0),.7,(0,4.4,1.38),{'L':pinch((-.82,5.32,1.23),(1,-.38,.16))})
+            prop(coin,f,grip_point(lady,cg,'L'))
             p=V((.84-.35*t-.36*let,4.54+.05*let,1.0+.082*t+.138*let))
             turn=.72-.46*let
             across=V((cos(turn),sin(turn),0))
@@ -366,8 +370,8 @@ if name in ('506a','506b','507e'):
                 indicate=ease(f,20+9*i,51+9*i)
                 usher.arm(f,-1,(-.23,-.16,1.1),(-.32,-.33,1.02+.32*indicate),(-.41,-.46,.98+.4*indicate))
                 key(usher.head,f,rotation_euler=(.13*sin(f*.14),0,.68*(1-indicate)))
-            prop(coin,f,(-.82,5.32,1.23))
-            pose(lady,f,(-1.3,5.53,0),.7,(0,4.4,1.38),{'L':hold((-.82,5.32,1.23),(1,-.38,.16),(0,0,1),.5)})
+            cg=pose(lady,f,(-1.3,5.53,0),.7,(0,4.4,1.38),{'L':pinch((-.82,5.32,1.23),(1,-.38,.16))})
+            prop(coin,f,grip_point(lady,cg,'L'))
             a,r,at,turn=walk.at(f)
             put(m,f,a,r,at,turn)
             y=4*(f-1)/(stop-1)

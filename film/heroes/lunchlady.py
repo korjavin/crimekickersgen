@@ -81,6 +81,10 @@ class Cook(Stout):
             swing = o @ self._free(M, k, place).to_matrix().to_4x4() @ o.inverted()
             for b in (arm, "fore." + k, "hand." + k):
                 M[b] = swing @ M[b]
+            # The rig inherits this swing. Mirror it in the returned finger
+            # transforms too, so props follow the same pose as the mesh.
+            for child in self.rig.pose.bones['hand.' + k].children_recursive:
+                M[child.name] = swing @ M[child.name]
             b = self.rig.pose.bones[arm]                     # forearm and hand follow their parent
             b.matrix_basis = (M["chest"] @ self.rest["chest"].inverted() @ self.rest[arm]).inverted() @ M[arm]
             b.keyframe_insert("rotation_quaternion", frame=frame)

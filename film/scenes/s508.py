@@ -7,7 +7,7 @@ film=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(film),str(film/'scenes'),str(film/'board')]
 from five_common import begin,speak
 from five_audience import audience,parent,rear,orb
-from five_magic import magician, chest, hat, envelope, GOLD, BLACK
+from five_magic import pinch, hanging_key, magician, chest, hat, envelope, GOLD, BLACK
 from four_kitchen import box, egg, group, shot, pose, key, ease, motion, kit, V, render, Stroll, put, mat, fan_at, moods
 from heroes import lunchlady, primm, daughter, windman
 from five_car import getaway
@@ -99,8 +99,7 @@ if name=='508a':
     cart=chest()
     cart.location=(-1.5,4.96,0)
     audience(skip={(r,s) for r in range(2) for s in (-3,-2,-1,1,2,3)},reverse=True)
-    coin=group('brass key',lambda:(box(0,0,-.045,.014,.014,.1,GOLD,.001),egg((0,0,0),(.032,.009,.032),GOLD,.001)))
-    coin.location=(-.82,5.44,1.22)
+    coin=hanging_key()
     circle=egg((0,0,0),(.68,.57,.002),'*#ffe998',0)
     for f in frames:
         p=ease(f,21,59)
@@ -110,7 +109,8 @@ if name=='508a':
         prop(circle,f,(-2.2*(1-ease(f,1,16)),pos.y,.006))
         m.face.set(f,scared=ease(f,12,22))
         hold_hat(m,f,pos,turn,h,at,(0,-2+10*p,1.5),.09*p)
-        pose(cook,f,(-1.3,5.53,0),.7,at,{'L':grip((-.82,5.44,1.22),(1,0,0),(0,0,1))})
+        cm,cw=pose(cook,f,(-1.3,5.53,0),.7,at,{'L':pinch((-.82,5.32,1.23),(1,-.38,.16))})
+        prop(coin,f,tips(cook,cw,cm,'L'))
         shot(cam,f,(.22,1.28+.32*p,1.81),(-.21,5.09,1.207),43)
 
 if name=='508b':
@@ -187,10 +187,12 @@ if name in ('508d','508e','509a','509b'):
             m.face.set(f,scared=.81)
             prop(lining,f,at+V((0,0,-.139+.178*pull)))
             center=at+V((-.26*rise,0,-.160+.403*pull))
-            prop(env,f,center,(pi*.5*(1-pull),0,0))
+            turn_over=ease(f,30,58) if not first else 0
             hand=center+V((-.05-.12*(1-reach),-.015,-.26*(1-reach)))
-            target=grip(hand,(.45,0,1-.94*pull),(0,1,0),.38)
-            pose(p,f,(-.415,5.26,0),.89,at,{'L':target},lean=.235*(1-rise))
+            target=grip(hand+V((0,0,.065*turn_over)),(.45,0,1-.94*pull),(0,1-turn_over,-turn_over),.38+.19*turn_over)
+            pm,pw=pose(p,f,(-.415,5.26,0),.89,at,{'L':target},lean=.235*(1-rise))
+            edge=tips(p,pw,pm,'L')+V((.053,-.013,-.035))
+            prop(env,f,center.lerp(edge,turn_over),(pi*.5*(1-pull),0,0))
             if first:
                 phase.at(f,.69*(ease(f,5,21)-ease(f,60,91)),tips=.9*reach,near=.8*reach)
                 shot(cam,f,(.085,4.14-.13*(1-reach),.83+.24*reach),(.078,5.04,1.11),61)
@@ -215,10 +217,11 @@ if name in ('508d','508e','509a','509b'):
                 prop(link,f,hand+V((.05+.021*sin(.22*f)*i/10,-.06,-.017*i*show)))
             switch=ease(f,1,29)
             q=V((-.182-.473*switch,5.06,1.355-.075*switch-.185*bow))
-            prop(env,f,q)
-            pose(p,f,(-.365,5.48,0),.16,(.39,5.48,1.63),{
-                'R':grip(q+V((-.05,0,-.01)),(-.2,-1,.3),t=ease(f,1,12)),
+            pm,pw=pose(p,f,(-.365,5.48,0),.16,(.39,5.48,1.63),{
+                'R':pinch(q+V((-.05,0,.03)),(-.2,-1,.3),weight=ease(f,1,12)),
                 'L':grip((q+V((.04,0,0))).lerp(V((-.121,5.19,.957-.12*bow)),ease(f,17,29)),(0,0,-1))},lean=.22*bow)
+            edge=tips(p,pw,pm,'R')+V((.042,-.018,-.034))
+            prop(env,f,q.lerp(edge,ease(f,3,12)))
             a,r,spot,turn=retrieve.at(f)
             put(d,f,a,r,spot,turn)
             shot(cam,f,(1.59,2.19,1.48),(.123,5.31,1.351),48)
@@ -286,9 +289,15 @@ if name in ('509f','509e'):
             key(lid,f,rotation_euler=(-1.73*rise,0,0))
             palm=(-1.50,4.583,.625)
             handle=V((-1.5,5.2,.723))+V((0,-.49*cos(1.73*rise),.49*sin(1.73*rise)))
-            pose(cook,f,(-1.966,4.59,0),1.81,(-1.5,4.96,.6),{
-                'R':grip(palm,(0,1,0),(0,0,1),.7,1-rise),
+            cm,cw=pose(cook,f,(-1.966,4.59,0),1.81,(-1.5,4.96,.6),{
+                'R':pinch(palm,(.85,.35,-.2),.7,1-rise),
                 'L':grip(handle,(1,0,0),(0,0,1),.56,ease(f,12,27))},lean=.79-.46*rise)
+            # Follow the top of the bow in the macro, then withdraw before
+            # the camera widens to show the lid opening.
+            offset=V((0,0,0))
+            if f<31:
+                offset=V((-1.521+.032*sin(pi*twist),4.576,.694-.021*sin(pi*twist)))-tips(cook,cw,cm,'R')
+            key(cook.rig,f,location=V((-1.966,4.59,0))+offset*(1-ease(f,26,31)))
             shot(cam,f,(-1.20+.13*rise,3.98,1.03+1.23*rise),(-1.5,4.716+.239*rise,.644),58-5*rise)
     else:
         p=ready(primm.build(),9)
@@ -303,11 +312,11 @@ if name in ('509f','509e'):
             fall=min(1,max(0,(f-94)/9))**2
             at=V((-1.22-.433*move+.047*drop,4.897,1.31-.171*move-.257*drop-.592*fall))
             prop(coin,f,(-1.5,4.699,.645))
-            pm,pw=pose(p,f,(-.932,5.025,0),-1.11,at,{'R':grip(at+V((.057,0,0)),(-1,0,0),(0,-1,0),.38,1-release)},lean=.34*move*(1-release))
-            cm,cw=pose(cook,f,(-2.213,4.87,0),1.368,at,{'L':grip(at+V((-.06,0,.58*fall)),(1,0,0),(0,0,1),.31,move)},lean=.135*move+.095*drop)
-            give=tips(p,pw,pm,'R')+V((-.048,-.018,-.015))
-            take=tips(cook,cw,cm,'L')+V((.033,-.039,.097+.045*drop))
-            held=give.lerp(take,ease(f,36,49))
+            pm,pw=pose(p,f,(-.976,5.025,0),-1.11,at,{'R':pinch(at+V((.012,0,.061*move)),(-1,0,0),.55,1-release)},lean=.34*move*(1-release))
+            cm,cw=pose(cook,f,(-2.213,4.87,0),1.368,at,{'L':pinch(at+V((-.024,0,.58*fall)),(1,0,0),.55,move)},lean=.135*move+.095*drop)
+            give=tips(p,pw,pm,'R')+V((-.057,-.018,-.033))
+            take=tips(cook,cw,cm,'L')+V((.056,-.014,-.033))
+            held=give.lerp(take,ease(f,43,47))
             prop(env,f,held.lerp(at,fall),(-pi*.5*drop,0,.05))
             hpos=V((1.13,5.14,1.14))
             m.face.set(f,scared=.8)
