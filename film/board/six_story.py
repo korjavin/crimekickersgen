@@ -1,4 +1,4 @@
-"""Build the narrated review from the 320-second board made by six.py."""
+"""Build the narrated review. Pass --pilot to replace 601c-e with the curtain reveal."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,10 +17,24 @@ sounds = root/'sound/board'
 plan = json.loads((out/'board/timeline.json').read_text())
 assert sum(n for _,_,n in plan['picture']) == 320*24
 tracks = plan['sound']
+pilot = '--pilot' in sys.argv
+if pilot:
+    scene = out/'pilot/picture.mp4'
+    assert scene.is_file()
+    shots = plan['picture']
+    first = next(i for i, shot in enumerate(shots) if Path(shot[0]).stem == '601c')
+    assert [Path(f).stem for f,_,_ in shots[first:first+3]] == ['601c','601d','601e']
+    assert shots[first][1] == 28*24 and shots[first+3][1] == 43*24
+    shots[first:first+3] = [[str(scene),28*24,360]]
+    for track in tracks.values():
+        track['clips'] = [c for c in track['clips']
+                          if not (28*24 <= c[1] < 43*24 and Path(c[0]).stem == 'crack')]
+    tracks['Effects 2']['clips'].append([str(sounds/'fx/five_silk.mp3'),28*24+5,None])
 # Each take has its own window, independent of picture cuts.
 bridges = [
     (20.2,27.7,"Windman sent a little breeze down every row. It found two feet where no feet ought to be."),
-    (30,37.7,"There was one last customer. By the time we found him a seat, we'd lost two chairs."),
+    (30,37.7,"By the time we found our last guest behind the curtain, he’d already broken three chairs."
+     if pilot else "There was one last customer. By the time we found him a seat, we'd lost two chairs."),
     (40.3,47.8,"We thought he wanted a better view. Then Primm put the moon down."),
     (50,60.0,"He'd been watching the parents all evening. Every time they clapped, Primm brought the moon back. So when the lights went out, he tried it himself."),
     (66.8,74.9,"Now, most of us would have stopped clapping. Our friend went looking for something softer."),
@@ -41,7 +55,7 @@ bridges = [
 ]
 def record(row):
     start, stop, words = row
-    path = sounds/f'6story_{int(start):03}.mp3'
+    path = sounds/('6story_chairs.mp3' if pilot and start == 30 else f'6story_{int(start):03}.mp3')
     subprocess.run([sys.executable,root/'voice.py',N,words,path],check=True)
     length = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',path]))
     if start + length > stop:
