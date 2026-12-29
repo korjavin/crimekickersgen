@@ -2,7 +2,7 @@
 from shots import WHO, STYLE, N, M, D, P, W
 
 I = "George"
-SPEECH_DELAY = {'510c': 2.5}  # Wait for the sneeze and the catch.
+SPEECH_DELAY = {'501d': .25, '510c': 2.5}  # Time the punchlines to the bunting and the catch.
 hall = " Small school auditorium, honey wood floor, deep teal curtain, pale plywood flat on stage, red seats, central aisle to rear double doors."
 man = " Slim magician with swept silver hair, pencil moustache, plum satin tails, white gloves and black top hat with gold ribbon."
 pair = " Freckled mother with auburn bob and green glasses, curly brown-haired father in a sky blue cardigan with a bare wrist."
@@ -14,7 +14,7 @@ SHOTS = [
     ('501a','D L','Parents put banknotes in a clear cash box at a school stall. THE GIRL rings a handbell. THE COOK flips a scoreboard reading "980 000 Ft". Banner "HOT SCHOOL LUNCHES" with a steaming bowl.',[(N,'The parents were raising money for school lunches.')],5),
     ('501b','M D 501a','MARCEL looks down at one last banknote in his wallet. THE GIRL holds a bell poised high, watching him.',[(D,'Just twenty thousand more.')],4),
     ('501c','M D 501a','MARCEL drops the note through the slot. THE GIRL gleefully rings the bell. Counter now reads "1 000 000 Ft".',[(D,'A million!')],4),
-    ('501d','M 501c','Tight low-angle close up of delighted giant MARCEL with festive triangular pennants tangled around his navy beret, head touching the school ceiling. No scoreboard in frame.',[],3),
+    ('501d','M 501c','Tight low-angle close up of delighted giant MARCEL with festive triangular pennants tangled around his navy beret, head touching the school ceiling. No scoreboard in frame.',[(N,'How proud was Dad? About three feet.')],3),
     ('501e','L D','Extreme closeup of tabletop only, no signs or numbers. ONLY ONE red envelope lies flat on the table with banknotes sticking out of its open flap. THE GIRL draws a yellow sun on it while THE COOK watches with folded arms.',[],4),
     ('501f','',car+' Two crooks in black leather jackets in front seats grin at a school fundraiser poster with a bowl and "1 000 000 Ft".',[('Charlie','A million in one night?'),(I,'In ten seconds.')],5),
     ('501g','501f',car+' Both laugh. Passenger opens a costume case containing folded plum tails, white gloves and black top hat with gold ribbon.',[],4),

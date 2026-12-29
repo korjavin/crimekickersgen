@@ -36,7 +36,14 @@ def audit():
     srt=[' '.join(b.splitlines()[2:]) for b in SRT.read_text().strip().split('\n\n')]
     dialogue=[('500a',*lines[t]) for t,n,_ in beats if t]
     dialogue.extend((k,v,text) for k,_,_,speech,_ in SHOTS for v,text in speech)
-    assert [s for s in srt if not s.startswith('[')]==[text for _,_,text in dialogue]
+    expected=[]
+    for k,_,text in dialogue:
+        if k=='501d':
+            question,answer=text.split('? ',1)
+            expected.extend((question+'?',answer))
+        else:
+            expected.append(text)
+    assert [s for s in srt if not s.startswith('[')]==expected
     rows=['---','tags: [film, series, dialogue]','canon: film','---','','# Часть 5 — реплики','',
           'Английские реплики по субтитрам. Номера планов и голоса по звуковой дорожке. Начало повторяет приглашение из четвёртой серии.','']
     rows.extend(f'- {k} **{SPEAKER[v]}** {text}' for k,v,text in dialogue)

@@ -45,11 +45,18 @@ def captions():
             entries.append((START[k]+at-1,path,text))
     blocks=[]
     for i,(frame,path,text) in enumerate(entries):
-        duration=json.loads(path.with_suffix('.json').read_text())['letters'][-1][-1]
+        letters=json.loads(path.with_suffix('.json').read_text())['letters']
+        duration=letters[-1][-1]
         a=frame/24
         b=min(a+max(duration+.12,1),entries[i+1][0]/24-.05 if i+1<len(entries) else total/24)
         assert a<b
-        blocks.append((a,b,text))
+        if path.stem=='501d_0':
+            # Keep the answer off screen until the narrator says it.
+            cut=text.index('?')+2
+            reveal=a+letters[cut][1]
+            blocks.extend([(a,reveal-.02,text[:cut].rstrip()),(reveal,b,text[cut:])])
+        else:
+            blocks.append((a,b,text))
     for k,d,words in [('504f',.3,'[Girl sneezes]'),('510c',1.25,'[Primm sneezes]'),('511b',.85,'[three slow claps]')]:
         a=START[k]/24+d
         blocks.append((a,a+(3.1 if k=='511b' else 1),words))
