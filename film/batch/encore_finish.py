@@ -74,9 +74,9 @@ def mix():
             add(src,f/24,v+'loudnorm=I=-17:TP=-2:LRA=9,aresample=48000')
     for k,fx in AT.items():
         for effect,delay in fx:
-            level=-23 if effect in ('five_three','five_sneeze','five_bell','five_slam') else -28
+            level=-23 if effect in ('five_three','five_sneeze','five_bell','five_slam') else (-39 if effect=='five_room' else -28)
             add(BOARD/'fx'/f'{effect}.mp3',START[k]/24+delay,
-                f'loudnorm=I={level}:TP=-4:LRA=9,aresample=48000')
+                'volume=2.2' if effect=='five_key' else f'loudnorm=I={level}:TP=-4:LRA=9,aresample=48000')
     for key,first,last,_ in cues:
         d=(START[last]+timing(last)[0]-START[first])/24
         add(BOARD/f'music/five_{key}.mp3',START[first]/24,

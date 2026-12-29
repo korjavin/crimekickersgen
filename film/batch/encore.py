@@ -74,6 +74,8 @@ if __name__=='__main__':
     assert names
     failed=[]
     for k in names:
+        if shutil.disk_usage(OUT).free < 2*1024**3:
+            sys.exit('Paused before '+k+': less than 2 GiB free')
         try: make(k,'--resume' in sys.argv)
         except Exception as e:
             print(e,flush=True)
