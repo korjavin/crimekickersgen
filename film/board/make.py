@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Storyboard film: make.py [two | three | four] [shot id ...]. Draws missing pictures, records missing lines, writes out/film[N]/board.mp4. The film name selects the matching audio and shots modules. No ids: everything.
+"""Storyboard film: make.py [two | three | four | five] [shot id ...]. Draws missing pictures, records missing lines, writes out/film[N]/board.mp4. The film name selects the matching audio and shots modules. No ids: everything.
 A changed description redraws only its own picture; pictures that use it as a reference stay."""
 import importlib, json, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-FOLDER = {"two": "film2", "three": "film3", "four": "film4"}.get("".join(sys.argv[1:2]), "film")
+FOLDER = {"two": "film2", "three": "film3", "four": "film4", "five": "film5"}.get("".join(sys.argv[1:2]), "film")
 WORD = "" if FOLDER == "film" else "_" + sys.argv.pop(1)
 audio, shots = importlib.import_module("audio" + WORD), importlib.import_module("shots" + WORD)
 AT, END, FX, MUSIC, MADE = audio.AT, audio.END, audio.FX, audio.MUSIC, getattr(audio, "MADE", {})        # MADE: sounds that a script made, name -> seconds
@@ -110,6 +110,8 @@ if len(want) == len(SHOTS):
         "Voices": {"type": "dialogue", "clips": [x[1:] for x in lines if x[0] != NARRATOR]},
         "Effects 1": {"type": "sfx", "db": -8, "clips": []}, "Effects 2": {"type": "sfx", "db": -8, "clips": []},
         "Music": {"type": "music", "db": 0, "clips": [[str(tune(m)[0]), start[m[1]], tune(m)[1]] for m in MUSIC]}}}
+    if hasattr(audio, "INTRO"):
+        plan["sound"]["Invitation"] = {"type": "sfx", "clips": [[str(OUT.parent / audio.INTRO), 0, heard[IDS[0]][0]]]}
     free = {"Effects 1": 0, "Effects 2": 0}
     for i in IDS:
         for name, at in AT.get(i, []):

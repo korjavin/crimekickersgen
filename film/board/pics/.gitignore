@@ -1,1 +1,5 @@
 *.png
+
+# Local Part Five cards generated from the Choice master by board/five.py
+/500a.mp4
+/510z.mp4
