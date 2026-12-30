@@ -2,12 +2,12 @@
 from shots import WHO, STYLE, N, M, D, P, W
 
 I = "George"
-SPEECH_DELAY = {'501d': .25, '510c': 2.5}  # Time the punchlines to the bunting and the catch.
+SPEECH_DELAY = {'508a': .15, '506e': .12, '501d': .25, '510c': 2.5}  # Time the punchlines to the bunting and the catch.
 hall = " Small school auditorium, honey wood floor, deep teal curtain, pale plywood flat on stage, red seats, central aisle to rear double doors."
-man = " Slim magician with swept silver hair, pencil moustache, plum satin tails, white gloves and black top hat with gold ribbon."
+man = " Slim magician with copper hair, curled moustache, pointed beard, violet tails, white gloves and black top hat with gold ribbon."
 pair = " Freckled mother with auburn bob and green glasses, curly brown-haired father in a sky blue cardigan with a bare wrist."
 night = " Black plywood stage wall dotted with tiny stars, warm luminous yellow moon disk the size of a dinner plate. Standing girl faces the audience. No other people onstage."
-car = " Snow outside the school. Dark green getaway sedan with orange dice hanging from mirror. Stocky driver in orange knit cap. Slim silver-haired passenger with pencil moustache."
+car = " Snow outside the school. Dark green getaway sedan with orange dice hanging from mirror. Stocky driver in orange knit cap. Slim red-haired passenger with pencil moustache."
 crowd = " All thirty red seats occupied by distinct parents in winter clothes."
 SHOTS = [
     ('500a', '', '', [], 332/24),
@@ -16,8 +16,8 @@ SHOTS = [
     ('501c','M D 501a','MARCEL drops the note through the slot. THE GIRL gleefully rings the bell. Counter now reads "1 000 000 Ft".',[(D,'A million!')],4),
     ('501d','M 501c','Tight low-angle close up of delighted giant MARCEL with festive triangular pennants tangled around his navy beret, head touching the school ceiling. No scoreboard in frame.',[(N,'How proud was Dad? About three feet.')],3),
     ('501e','L D','Extreme closeup of tabletop only, no signs or numbers. ONLY ONE red envelope lies flat on the table with banknotes sticking out of its open flap. THE GIRL draws a yellow sun on it while THE COOK watches with folded arms.',[],4),
-    ('501f','',car+' Two crooks in black leather jackets in front seats grin at a school fundraiser poster with a bowl and "1 000 000 Ft".',[('Charlie','A million in one night?'),(I,'In ten seconds.')],5),
-    ('501g','501f',car+' Both laugh. Passenger opens a costume case containing folded plum tails, white gloves and black top hat with gold ribbon.',[],4),
+    ('501f','',car+' Two crooks in black leather jackets in front seats grin at a school fundraiser poster with a bowl and "1 000 000 Ft".',[('Charlie','A million in one night?'),(I,'In ten seconds.'),('Charlie','How?'),(I,'They’ll carry the money right to the door for me.'),('Charlie','And then?'),(I,'By the time they count to ten, we’ll be gone!')],5),
+    ('501g','501f',car+' Both laugh. Passenger opens a costume case containing folded violet tails, white gloves and black top hat with gold ribbon.',[],4),
     ('501h','',car+man+' Passenger now dressed as magician steps out of passenger side. Driver stays at wheel laughing.',[(I,'Keep it running.')],4),
     ('502a','D L','Magician peers over THE GIRL’s shoulder at a red envelope with yellow sun in THE COOK’s hands at the entrance to the hall.'+man+hall,[(I,'What a lovely audience.')],4),
     ('502b','','At the auditorium entrance the magician charms a couple with a handshake. Close on his gloved fingers slipping the man’s gold watch off his wrist.'+man+pair.replace('bare wrist','gold watch')+hall,[],4),
@@ -33,6 +33,10 @@ SHOTS = [
     ('504g','D P',night+'Only PRIMM’s surprised head pokes through black starry wall, black gloves catching the moon just above floor. THE GIRL stares down at him.',[],4),
     ('504d','','Only parents, no magician. Seated couple laughing out loud, father wiping a tear with bare wrist. Varied adults behind them.'+pair,[],3),
     ('504e','D',night+'THE GIRL smiles and takes a theatrical bow holding the moon prop in both hands.',[(D,'Bless me.')],3),
+    ('504p','','The magician slips a second red handkerchief into Dad’s breast pocket.',[],4),
+    ('504q','','Mom’s red handkerchief vanishes into the hat.',[],4),
+    ('504r','','Dad pulls the handkerchief from his pocket.',[(I,'Sir, check your pocket.')],4),
+    ('504s','','The magician gestures towards his next trick.',[(I,"Now, let's try something a little bigger.")],3),
     ('505a','L',man+'Magician offers THE COOK a key and shows the audience a wide open EMPTY blue chest. Cook holds red sun envelope.'+crowd,[(I,'Empty. Lock it. Keep the key.')],4),
     ('505h','L','Close on THE COOK turning brass key in closed blue chest on a trolley. Red envelope in her other hand.',[],3),
     ('505i','L',man+'THE COOK hands him the red envelope and starts pushing the locked chest toward the back row.'+crowd,[(I,'Tonight this million goes straight into that chest.')],5),
@@ -46,14 +50,14 @@ SHOTS = [
     ('506a','',crowd+'Two men only. The magician hands the hat to the seated curly-haired father in a sky blue cardigan with both hands on the brim, opening facing upward.'+man+hall,[(I,'By the brim, please. All the way to the back.')],5),
     ('506b','',crowd+'Three parents pass a single black silk top hat with gold ribbon by the brim, peering inside. Two smiling parents escort the bareheaded magician down the aisle.'+man,[(I,'Would you two gentlemen show me out?')],4),
     ('506c','D P','On stage PRIMM peeks around the starry black flat and urgently mimes lifting a lid to THE GIRL. She calls out to the laughing audience.',[(P,'False bottom.'),(D,'Send it back!')],4),
-    ('506d','W',crowd+'WINDMAN at the open back door hears an idling dark green sedan outside. Orange knit cap driver leans toward passenger door. Snow.',[('Charlie','Come on, come on.')],4),
-    ('506e','W V','WINDMAN steps outdoors ahead of the others with closed fan. Driver in orange knit cap waits in dark green car with orange hanging dice.',[],3),
+    ('506d','W',crowd+'WINDMAN at the open back door hears an idling dark green sedan outside. Orange knit cap driver leans toward passenger door. Snow.',[('Charlie','Come on, come on.'),(N,'The money was still in the hat.')],4),
+    ('506e','W V','WINDMAN steps outdoors ahead of the others with closed fan. Driver in orange knit cap waits in dark green car with orange hanging dice.',[(N,'His getaway car was waiting outside.')],3),
     ('507a','D P','THE GIRL takes PRIMM by his black glove. He walks around the end of the black starry flat onto the dark stage.'+crowd,[],4),
     ('507b','P','On dark starry stage PRIMM points at his own chest looking up toward the balcony, asking for light.',[],3),
     ('507c','F 503a','PHO-BOMAN checks in disbelief, one finger on the spotlight switch, other hand pointing at the stage.',[],3),
     ('507e','',hall+crowd+man+'At rear doors elderly bald dad in tweed passes a black silk top hat with gold ribbon into both white-gloved hands of bareheaded magician.',[(I,'Ready for the longest ten seconds of your life?')],4),
     ('507d','P','Full length PRIMM nods in a brilliant circle of light before rows of upturned parent faces. Swords trembling. Starry backdrop.',[(P,'Watch the hat.')],4),
-    ('508a','L',hall+'At the rear doors. Parents occupy every seat. A brilliant spotlight catches magician taking the hat at the rear exit. He turns to bolt. THE COOK holds her key.'+man,[],3),
+    ('508a','L',hall+'At the rear doors. Parents occupy every seat. A brilliant spotlight catches magician taking the hat at the rear exit. He turns to bolt. THE COOK holds her key.'+man,[(I,'Count to ten!')],3),
     ('508b','W V','WINDMAN outdoors snaps his open fan toward the school door. A gust of snow drives the outward-opening door shut in front of the fleeing magician. Green sedan behind.',[],3),
     ('508b2','',man.replace('black top hat with gold ribbon','bare silver hair')+'Extreme close-up inside. Snow blows through the narrow gap as the wooden school double doors slam shut just an inch in front of the fleeing magician’s shocked nose. His head is bare, both hands out of frame. White gust lines.',[],2),
     ('508c','P',hall+'At the rear doors. Parents occupy every seat. PRIMM strides up the central aisle. At closed rear doors the magician hides the hat behind his back.'+man,[],4),

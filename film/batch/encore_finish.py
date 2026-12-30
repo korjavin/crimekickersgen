@@ -10,8 +10,8 @@ from encore import OUT, PROD, FILM, SHOTS, timing, length
 from encore_score import cues
 from audio_five import AT
 
-MOVIE=OUT/'Crime-Kickers-Part-Five-Encore.mp4'
-SRT=OUT/'Encore-en.srt'
+MOVIE=OUT/'Crime-Kickers-Part-Five-Encore-v6.mp4'
+SRT=OUT/'Encore-v6-en.srt'
 SOURCE=OUT.parent/'film4/dinner/Crime-Kickers-Part-Four-Choice.mp4'
 BOARD=FILM/'sound/board'
 START={}
@@ -93,6 +93,10 @@ def mix():
         fade_in,fade_out=(.15,.45) if key.endswith('_show') else (.25,1)
         level=-24 if key.endswith('_show') else -30
         tempo=f'atempo={d/seconds},' if key.endswith('_show') else ''
+        if key=='dice':
+            # Leave space for the plan, then hit the original costume reveal.
+            start += (timing('501f')[0]-120)/24
+            seconds = d = (START[last]+timing(last)[0])/24-start
         duck=''
         if key=='encore_show':
             t=START['510c']/24-start
@@ -108,7 +112,8 @@ def join():
     # Conform the actual 1080p invitation independently of the 720p animatic.
     intro=OUT/'opening.mp4'
     opts=['-an','-c:v','libx264','-preset','veryfast','-crf',16,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
-    run('-ss',5719/24,'-i',SOURCE,'-frames:v',332,*opts,intro)
+    if not intro.exists():
+        run('-ss',5719/24,'-i',SOURCE,'-frames:v',332,*opts,intro)
     paths=[]
     for k in START:
         path=intro if k=='500a' else PROD/k/'picture.mp4'

@@ -27,6 +27,10 @@ FX = {
 }
 AT = {
     '501g':[('five_lid',.5)], '502b':[('five_room',.1)],
+    '504p':[('five_room',0),('five_silk',1.45)],
+    '504q':[('five_silk',2.45),('five_glint',3.24)],
+    '504r':[('five_laugh',2.8),('five_ovation',3.42)],
+    '505f':[('five_switch',1.16)], '508a':[('five_steps',1.88)],
     '504a':[('five_zip',.27)], '504c':[('five_glint',.33)], '510b':[('five_glint',.44)],
     '504g':[('five_catch',1.22)], '505h':[('five_key',.83)],
     '505g':[('five_silk',.12)], '506a':[('five_room',.32)],
@@ -36,7 +40,7 @@ AT = {
     '501f':[('five_car',0)], '504f':[('five_sneeze',.3)], '510d':[('five_ovation',0)],
     '501a':[('five_bell',2)], '501c':[('five_bell',1)], '503b':[('five_rattle',1)],
     '503c':[('phase',1)], '504d':[('five_laugh',0)], '504e':[('five_ovation',0)],
-    '506c':[('five_ovation',1)], '506d':[('five_car',0)], '507d':[('five_rattle',1.8)],
+    '506c':[('five_ovation',1)], '506d':[('five_car',1.6)], '507d':[('five_rattle',1.8)],
     '508b':[('wind',0)], '508b2':[('five_slam',.7)], '508d':[('phase',0)], '509a':[('five_ovation',0)],
     '509e':[('five_ovation',1.72)], '509b':[('five_drop',1)], '510c':[('five_achoo',1.25),('five_catch',2.22),('five_laugh',3.24)], '511b':[('five_three',.5)],
 }

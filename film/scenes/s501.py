@@ -251,8 +251,8 @@ def crooked():
     man=magician(street=name!='501h',worn=name=='501h')
     motion.blink(man.face,33)
     if name=='501f':
-        speak(guy,name)
-        speak(man,name,1)
+        for i in range(6):
+            speak(man if i%2 else guy,name,i)
         def poster():
             box(0,0,0,.316,.012,.191,'*#fff6ca',.003)
             label('SCHOOL LUNCHES',(0,-.012,.052),.28,dark)
@@ -264,7 +264,7 @@ def crooked():
     else:
         def costume():
             box(0,0,-.044,.57,.399,.085,'#2c1930')
-            box(0,0,.006,.541,.387,.019,'#a32a56')
+            box(0,0,.006,.541,.387,.019,'#6524ac')
             h=hat()
             h.location=(-.097,0,.015)
             for s in (-1,1):
@@ -284,7 +284,7 @@ def crooked():
     kit.clean_light()
     for f in frames:
         u=f/stop
-        laugh=e(f,69,85) if name=='501f' else 1-e(f,11,45)
+        laugh=e(f,stop-19,stop-4) if name=='501f' else 1-e(f,11,45)
         drive(guy,f,(-.415,-.33,1.22) if name!='501h' else (-1.6,-.46,1.51),laugh)
         if name=='501h':
             a,r,p,t=steps.at(f)

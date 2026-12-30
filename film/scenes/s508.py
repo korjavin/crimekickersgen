@@ -10,7 +10,7 @@ from five_audience import audience,parent,rear,orb
 from five_magic import pinch, hanging_key, magician, chest, hat, envelope, GOLD, BLACK
 from four_kitchen import box, egg, group, shot, pose, key, ease, motion, kit, V, render, Stroll, put, mat, fan_at, moods
 from heroes import lunchlady, primm, daughter, windman
-from five_car import getaway
+from five_car import waiting_car
 import fx
 from s07_people import tips
 
@@ -77,11 +77,11 @@ if name in ('509c','509d'):
         else:
             shot(cam,f,(.47,-2.14+.15*concern,1.18),(1.32,-.048,1.016),56)
 
-def hold_hat(m,f,pos,turn,h,at,aim,lean=0):
+def hold_hat(m,f,pos,turn,h,at,aim,lean=0,base=None):
     axis=V((cos(turn),sin(turn),0))
     targets={k:grip(V(at)+s*.125*axis,(-s*cos(turn),-s*sin(turn),0),(0,0,1),.57)
              for s,k in ((1,'L'),(-1,'R'))}
-    M,W=pose(m,f,pos,turn,aim,targets,lean=lean)
+    M,W=pose(m,f,pos,turn,aim,targets,lean=lean,base=base)
     center=tips(m,W,M,'L').lerp(tips(m,W,M,'R'),.5)
     prop(h,f,center,(pi,0,turn))
     return center
@@ -92,8 +92,17 @@ def follow(h,f,spot,yaw,z):
 
 
 if name=='508a':
+    from s09_common import RUN
     room(True)
+    box(0,11,-.06,50,12,.10,'#e1e9fa',0)
+    box(0,15,2,50,.12,7,'#5e7497',0)
+    for i in range(-9,10):
+        box(i*1.3,14.9,1.7,.76,.14,1.53,'*#fbd298',0)
+    waiting_car()
+    w=ready(windman.build())
+    spin=windman.hold(w)
     m=ready(magician())
+    speak(m,name)
     cook=ready(lunchlady.build(),6)
     h=hat()
     cart=chest()
@@ -101,17 +110,30 @@ if name=='508a':
     audience(skip={(r,s) for r in range(2) for s in (-3,-2,-1,1,2,3)},reverse=True)
     coin=hanging_key()
     circle=egg((0,0,0),(.68,.57,.002),'*#ffe998',0)
+    # A step towards the house for his bow, then a dash with both hands on the prize.
+    bow=Stroll(m,(0,5.08,0),(0,4.24,0),6,speed=.95)
+    bolt=Stroll(m,(0,4.24,0),(.36,6.20,0),50,speed=.46,move=RUN,t0=.3,stop=False)
     for f in frames:
-        p=ease(f,21,59)
-        turn=.26+2.55*p
-        pos=V((.05*p,5.08+.39*p,0))
-        at=follow(m,f,pos,turn,1.22-.14*p)
+        p=ease(f,29,53)
+        q=ease(f,19,30)-ease(f,30,44)
+        a,r,pos,_=bow.at(f) if f<44 else bolt.at(f)
+        fan_at(w,spin,f,(.47,8.48,0),-.20,(pos.x,pos.y,1.34),0,0)
+        turn=.26+(bolt.turn-.26)*p
+        if q:
+            a['spine']=(0,-.28*q,1)
+            a['chest']=(0,-.42*q,1)
+        at=follow(m,f,pos,turn,1.22+r.z-.09*q-.07*p)
         prop(circle,f,(-2.2*(1-ease(f,1,16)),pos.y,.006))
-        m.face.set(f,scared=ease(f,12,22))
-        hold_hat(m,f,pos,turn,h,at,(0,-2+10*p,1.5),.09*p)
+        m.face.set(f,scared=ease(f,23,37))
+        hold_hat(m,f,pos,turn,h,at,(2.3*sin(p*pi),-2+10*p,1.5),base=(a,r))
         cm,cw=pose(cook,f,(-1.3,5.53,0),.7,at,{'L':pinch((-.82,5.32,1.23),(1,-.38,.16))})
         prop(coin,f,tips(cook,cw,cm,'L'))
-        shot(cam,f,(.22,1.28+.32*p,1.81),(-.21,5.09,1.207),43)
+        if f<35:
+            shot(cam,f,(.22,1.28,1.81),(-.21,pos.y,1.26),40)
+        else:
+            shot(cam,f,(2.84,4.99,1.10),(.1,4.91+.48*ease(f,46,72),1.06),24)
+    from scene import jumps
+    jumps(cam,cam.data)
 
 if name=='508b':
     doors=rear(True)
@@ -119,9 +141,7 @@ if name=='508b':
     box(0,13,2,24,.15,5,'#476693',0)
     for i in range(-9,10):
         box(i*1.3,12.88,1.9,.72,.07,1.43,'*#ffe6ad',0)
-    car=getaway()
-    car.location=(1.16,10.48,0)
-    car.rotation_euler.z=-.8
+    waiting_car()
     w=ready(windman.build())
     spin=windman.hold(w)
     wind=fx.Wind(fx.storm((-.3,7.88,1.49),(0,6.52,1.25),1.08,14),speed=1.5)

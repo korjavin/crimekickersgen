@@ -86,6 +86,8 @@ def wings(opened=False):
         box(sign*3.78,1.9,.5,.05,8.65,1,'#184059',0)
         box(sign*3.74,1.9,1,.04,8.65,.035,GOLD,.001)
     if opened:
+        from five_car import waiting_car
+        waiting_car()
         box(0,11,-.06,50,12,.10,'#e1e9fa',0)
         box(0,15,2,50,.12,7,'#5e7497',0)
         for i in range(-9,10):
@@ -315,6 +317,9 @@ if name in ('506a','506b','507e'):
         trunk.location=(-1.5,4.96,0)
         coin=hanging_key()
     if last:
+        from four_kitchen import fan_at
+        wind=ready(windman.build(),False)
+        spin=windman.hold(wind)
         # The last parent pivots to meet the magician.
         actor=guests[4,1]
         actor.root.rotation_euler.z=-1.98
@@ -347,6 +352,7 @@ if name in ('506a','506b','507e'):
                 actor.arm(f,s,(s*.237,-.13,.728),tip+V((.05,.095,-.055)),tip)
             shot(cam,f,(1.31,-3.12+.32*t,1.53),(.48,-.41,1.39-.23*t),34+9*t)
         elif last:
+            fan_at(wind,spin,f,(.47,8.48,0),-.20,(0,5.08,1.34),0,0)
             cg=pose(lady,f,(-1.3,5.53,0),.7,(0,4.4,1.38),{'L':pinch((-.82,5.32,1.23),(1,-.38,.16))})
             prop(coin,f,grip_point(lady,cg,'L'))
             p=V((.84-.35*t-.36*let,4.54+.05*let,1.0+.082*t+.138*let))
@@ -396,7 +402,7 @@ if name in ('506a','506b','507e'):
 
 if name in ('506d','506e'):
     from five_audience import rear
-    from five_car import getaway,driver,drive
+    from five_car import waiting_car,driver,drive
     rear(opened=True)
     box(0,2,-.05,9,9,.10,'#c27c46',0)
     box(0,11,-.06,50,12,.10,'#e1e9fa',0)
@@ -404,9 +410,7 @@ if name in ('506d','506e'):
     for i in range(-9,10):
         box(i*1.3,14.9,1.7,.76,.14,1.53,'*#fbd298',0)
     wind=ready(windman.build(),False)
-    car=getaway(driver=False)
-    car.location=(1.16,10.48,0)
-    car.rotation_euler.z=-.8
+    car=waiting_car(driver=False)
     guy=ready(driver(),False)
     guy.rig.parent=car
     if name=='506d': speak(guy,name)
@@ -414,15 +418,21 @@ if name in ('506d','506e'):
         walk=Stroll(wind,(.51,5.26,0),(0,8.48,0),4)
         windman.hold(wind)
     for f in frames:
-        drive(guy,f,aim=(-.6,-4,1.6))
+        drive(guy,f,aim=(-3.6,-4,1.6))
         if name=='506d':
             listen=ease(f,23,56)
             pose(wind,f,(.68,5.53,0),-1.72,(.64-.5*listen,5.31+2.8*listen,1.54),tilt=-.2*listen)
-            shot(cam,f,(-.63,3.54+.43*listen,1.61),(.25,6.11,1.48),39)
+            if f<45:
+                shot(cam,f,(-.63,3.54+.43*listen,1.61),(.25,6.11,1.48),39)
+            else:
+                shot(cam,f,(-.22,6.47+.45*ease(f,45,96),1.69),(-.14,10.68,.87),34)
         else:
             a,r,at,turn=walk.at(f)
             put(wind,f,windman.carry(wind,a,1,0),r,at,turn-3.1*ease(f,walk.b-7,walk.b+7))
             shot(cam,f,(-.22,3.18+1.95*ease(f,6,69),1.31),(.08,7,1.2),30)
 
+if name=='506d':
+    from scene import jumps
+    jumps(cam,cam.data)
 kit.clean_light()
 render(out,stop,[],want)

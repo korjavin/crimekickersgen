@@ -18,6 +18,7 @@ PROD=OUT/'render'
 
 
 def script(k):
+    if k in ('504p','504q','504r','504s'): return 's5pocket'
     if k=='510z': return 's17_card'
     if k.startswith(('501','502')): return 's501'
     if k.startswith(('505','506')) or k=='507e': return 's505'

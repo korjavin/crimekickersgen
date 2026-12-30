@@ -32,7 +32,7 @@ def audit():
         np.testing.assert_array_equal(frames,master[start:start+len(frames)],err_msg=name)
     print(total,'decoded frames match in order')
     run('-i',MOVIE,'-vf',"select='not(mod(n,36))',scale=340:-2,tile=4x5:padding=2",'-fps_mode','vfr',QC/'view-%02d.jpg')
-    run('-i',MOVIE,'-vf','fps=1/6,scale=320:180,tile=7x6','-frames:v',1,QC/'series.jpg')
+    run('-i',MOVIE,'-vf','fps=1/6,scale=320:180,tile=7x7','-frames:v',1,QC/'series.jpg')
     srt=[' '.join(b.splitlines()[2:]) for b in SRT.read_text().strip().split('\n\n')]
     dialogue=[('500a',*lines[t]) for t,n,_ in beats if t]
     dialogue.extend((k,v,text) for k,_,_,speech,_ in SHOTS for v,text in speech)

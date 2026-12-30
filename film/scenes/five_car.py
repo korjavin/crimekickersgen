@@ -44,19 +44,43 @@ def drive(h,f,aim=(0,-3,1.25),laugh=0):
 _make_driver=driver
 
 
-def getaway(driver=True):
+def waiting_car(driver=True):
+    car=getaway(driver, passenger_open=True)
+    car.location=(.18,11.3,0)
+    car.rotation_euler.z=.75
+    return car
+
+
+def getaway(driver=True, passenger_open=False):
     def shell():
         for side in (-1,1):
             for y in (-1.24,1.23):
                 wheel('sedan',.319,.193,(side*.784,y,.319),None)
-            box(.851*side,0,.702,.058,3.83,.33,GREEN,.009)
-            box(.885*side,0,.738,.015,3.72,.03,PALE,.003)
+            opened = passenger_open and side == -1
+            if opened:
+                # The passenger door swings out from the front pillar.
+                for a,b in [(-1.915,-.844),(.235,1.915)]:
+                    box(-.851,(a+b)/2,.702,.058,b-a,.33,GREEN,.009)
+                    box(-.885,(a+b)/2,.738,.015,b-a,.03,PALE,.003)
+                def door():
+                    box(0,.54,.702,.058,1.08,.33,GREEN,.009)
+                    box(-.034,.54,.738,.015,1.07,.03,PALE,.003)
+                    box(-.04,.90,.802,.018,.161,.025,'#e0d7b6',.004)
+                    box(-.117,.149,.94,.198,.155,.106,GREEN,.009)
+                    box(0,.54,1.459,.056,1.08,.048,GREEN,.005)
+                    for y in (.022,1.058):
+                        box(0,y,1.154,.056,.044,.592,GREEN,.005)
+                group('passenger door',door,(-.851,-.844,0),1.16)
+                box(-.422,-.168,.529,.57,.53,.116,'#523c3e',.015)
+            else:
+                box(.851*side,0,.702,.058,3.83,.33,GREEN,.009)
+                box(.885*side,0,.738,.015,3.72,.03,PALE,.003)
             box(.85*side,.235,1.18,.076,.087,.688,GREEN,.006)
             for y in (-.844,1.07):
                 box(.816*side,y,1.184,.086,.092,.66,GREEN,.005)
-            for y in (.05,.89):
+            for y in ((.89,) if opened else (.05,.89)):
                 box(.891*side,y,.802,.018,.161,.025,'#e0d7b6',.004)
-            box(.968*side,-.695,.94,.198,.155,.106,GREEN,.009)
+            if not opened: box(.968*side,-.695,.94,.198,.155,.106,GREEN,.009)
             egg((.648*side,-1.969,.687),(.17,.032,.102),'*#fff4ba',.008)
             box(.647*side,1.963,.67,.318,.074,.112,'#bd3621')
             box(.422*side,.125,.88,.57,.137,.74,'#523c3e',.02)

@@ -18,8 +18,9 @@ def magician(street=False, worn=False):
     m = module_from_spec(spec)
     spec.loader.exec_module(m)
     m.SUIT, m.SUIT_D, m.ORANGE, m.ORANGE_D, m.HAIR, m.HAIR_D, m.BROW = map(kit.hexc, (
-        '#272333' if street else '#882052', '#181426' if street else '#451439',
-        '#462836' if street else '#ffba3c', '#9c4a26', '#e3dcdf', '#716b89','#21152d'))
+        '#272333' if street else '#6524ac', '#181426' if street else '#321550',
+        '#462836' if street else '#ffba3c', '#9c4a26', '#b83416', '#5a1715','#561512'))
+    m.SHINE, m.SKIN, m.SKIN_D = map(kit.hexc, ('#f97925','#e9906c','#aa503f'))
     if not street:
         def gloves(h, add, grid):
             m.SKIN, m.SKIN_D = m.WHITE, m.WHITE_D
@@ -28,19 +29,28 @@ def magician(street=False, worn=False):
         m._hands=gloves
     h=m.build()
     h.rig.name='Illusionist'
+    # Keep his copper widow's peak and pointed beard visible even under the brim.
+    for title, path, color in (
+        ('forelock', [(26,969,49,14,9),(12,961,54,19,12),
+                      (-5,950,60,15,11),(-14,945,70,7,6),(-12,946,78,.6,.6)], '#b83416'),
+        ('goatee', [(0,934,163,9,6),(0,929,171,15,8),
+                    (0,928,183,12,10),(0,922,196,7,6),(0,909,206,.7,.7)], '#7e2213')):
+        lock=kit.mesh(title,kit.tube(m.path(path),wide=(0,1,0) if title=='forelock' else (1,0,0)),mat(color))
+        h.skin(lock,['head'])
+        kit.ink_outline(lock,.002)
     for s in (-1,1):
         hair=kit.tube([(s*m.X(x),m.Y(y),m.Z(z),m.X(w),m.X(w)) for x,y,z,w in (
-            (1,927,122,1),(7,928,121,3.8),(16,935,119,4.2),(26,947,116,3.8),
+            (1,927,122,1),(7,928,121,5.1),(16,935,119,5.8),(26,947,116,5.2),
             (35,952,113,3),(43,947,107,1.8),(45,943,102,.3))],wide=(0,0,1))
-        h.skin(kit.mesh('waxed whisker',hair,mat('#21152d')),['head'])
+        h.skin(kit.mesh('waxed whisker',hair,mat('#621613')),['head'])
         if not street:
-            h.skin(egg((s*.039,-.106,1.548),(.048,.025,.032),'#350e35',0),['chest'])
+            h.skin(egg((s*.039,-.106,1.548),(.048,.025,.032),'#f74942',0),['chest'])
         if not worn:
             quiff=kit.tube([(s*x,y,z,a,b) for x,y,z,a,b in (
                 (.009,-.062,1.888,.015,.013),(.023,-.046,1.932,.04,.034),
                 (.027,.016,1.967,.046,.039),(.04,.081,1.965,.031,.023),
                 (.043,.136,1.986,.001,.001))])
-            o=kit.mesh('swept hair',quiff,mat('#dad3dd'))
+            o=kit.mesh('swept hair',quiff,mat('#c23d17'))
             h.skin(o,['head'])
             kit.ink_outline(o,.002)
     h.skin(egg((0,-.116,1.546),(.023,.021,.022),GOLD,0),['chest'])
