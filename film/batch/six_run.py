@@ -1,8 +1,8 @@
 """One background queue from film: taskpolicy -b nice -n 19 python3 batch/six_run.py [--test] [IDs]."""
 from pathlib import Path
-import sys,subprocess,shutil,os,fcntl,time
+import json,sys,subprocess,shutil,os,fcntl,time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from six_timing import ROOT,PROD,SHOTS,OUT
+from six_timing import ROOT,PROD,SHOTS,OUT,RETAKES,MEMORIES
 
 def script(k):
     if k in ('601a','601b'): return 'six_open'
@@ -20,7 +20,14 @@ def run(k,test):
     dest=PROD/k
     dest.mkdir(exist_ok=True,parents=True)
     clip=dest/'picture.mp4'
-    if count(clip)==n and not test: return
+    if count(clip)==n and not test:
+        report=dest/'review.json'
+        if report.exists() and json.loads(report.read_text()).get('version',0)>=2: return
+        print('Rechecking',k,flush=True)
+        with (dest/'check.log').open('w') as log:
+            subprocess.run(['blender','-b','-t','2','--python-exit-code','1','--python','scenes/'+script(k)+'.py','--',dest,k],
+                           cwd=ROOT,env=dict(os.environ,CK_REVIEW_ONLY='1'),stdout=log,stderr=subprocess.STDOUT,check=True)
+        return
     if shutil.disk_usage(PROD).free<1024**3: raise RuntimeError('Less than 1 GiB free')
     print(time.strftime('%H:%M:%S'),k,n,flush=True)
     if k=='600a':
@@ -49,9 +56,21 @@ if __name__=='__main__':
     assert os.getpriority(os.PRIO_PROCESS,0)>=15
     keys=[a for a in sys.argv[1:] if not a.startswith('--')]
     failures=[]
-    for k in keys or SHOTS:
+    for k in keys or [s for s in SHOTS if s in RETAKES]:
+        if k not in RETAKES: raise ValueError('Use the existing footage for '+k)
         try: run(k,'--test' in sys.argv)
         except subprocess.CalledProcessError:
             print('failed',k,flush=True)
             failures.append(k)
     if failures: sys.exit(str(failures))
+    if '--finish' in sys.argv:
+        for k in SHOTS:
+            if k in RETAKES | MEMORIES | {'600a','601c'}: continue
+            dest=PROD/k
+            dest.mkdir(exist_ok=True)
+            if (dest/'review.json').exists(): continue
+            print('Source pose review',k,flush=True)
+            with (dest/'check.log').open('w') as log:
+                subprocess.run(['blender','-b','-t','2','--python-exit-code','1','--python','scenes/'+script(k)+'.py','--',dest,k],
+                               cwd=ROOT,env=dict(os.environ,CK_REVIEW_ONLY='1'),stdout=log,stderr=subprocess.STDOUT,check=True)
+        subprocess.run([sys.executable,'batch/six_finish.py'],cwd=ROOT,check=True)

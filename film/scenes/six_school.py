@@ -4,7 +4,7 @@ from six_common import *
 def school(k,take,beat,view,prop,people,stage):
     if k in ('611a','611c','611e','611f','616a','609a','609b'):
         snow=snowfield()
-        if k not in ('611f','609b'): house()
+        if k!='611f': house()
         if k=='611a':
             r,dad=take('RM')
             gait=rtv02.Gait(r,WALK)
@@ -48,42 +48,44 @@ def school(k,take,beat,view,prop,people,stage):
                     human(h,f,(0,0,0),walk=walk,aim=(0,-1-u*4,1.8))
                 robot(r,f,(0,0,0),head=.35*math.sin(f*.042),walk=(gait,(0,.88,0),27,.53))
                 view((-.35,-5.9-4.9*u,1.7),(0,-3.85*u,1.2),42,0)
-        if k=='609a':
+        if k in ('609a','609b'):
             cook,r=take('LR')
             def flowers():
-                for j in range(11):
-                    x=.11*math.sin(j*4)
-                    box(x,0,.14,.019,.018,.32,'#39703b')
-                    egg((x,.07*math.sin(j),.345+.067*math.cos(j*2)),(.078,.08,.08),('#ff426a','#ffde66','#f68827')[j%3])
+                for j in range(7):
+                    a=j*pi/3
+                    x,y,z=(.156*math.cos(a),.105*math.sin(a),.39+.05*math.sin(2*a)) if j else (0,0,.53)
+                    stem=group('stem',lambda:box(0,0,.19,.012,.012,.57,'#38783c',0))
+                    stem.rotation_euler=V((x,y,z)).to_track_quat('Z','Y').to_euler()
+                    for i in range(7):
+                        b=i*2*pi/7
+                        egg((x+.05*math.cos(b),y,z+.05*math.sin(b)),(.035,.023,.034),('#fff1cb','#f57991','#e94458')[j%3],.001)
+                    egg((x,y-.027,z),(.032,.018,.032),'#ffbd23')
+                for sign in (-1,1):
+                    egg((sign*.063,0,.07),(.06,.029,.043),'#cc2743')
+                    box(sign*.036,0,0,.036,.015,.142,'#cc2743')
             bouquet=group('flowers',flowers)
+            # A moon poster explains why the other visitors have joined the line.
+            box(-1.41,.84,1.26,.78,.09,1.13,'#231b4d')
+            group('poster moon',disc,(-1.41,.76,1.4))
+            letters('show','MOON',.57,'#fff5b0',.01).location=(-1.41,.765,.95)
+            waiting=[]
+            if k=='609b':
+                for j in range(3):
+                    other=rtv02.build()
+                    people['guest'+str(j)]=other
+                    waiting.append((other,rtv02.Gait(other,WALK)))
             for f,u in beat():
-                q=ease(f,16,66)
-                human(cook,f,(-.64,.8,0),.83,(0,0,1.63),lean=.13*q)
+                t=u if waiting else 0
+                q=1 if waiting else ease(f,16,66)
+                human(cook,f,(-.64,.42,0),.83,(1+4*t,0,1.63+.31*t),lean=.13*q,tilt=-.17*t)
                 pt=(.38-.3*q,-.48,1.25+.11*q)
-                robot(r,f,(.93,0,0),-.41,nod=.26*q,arms={'R':(pt,(-1,-.3,0))})
+                robot(r,f,(.93,0,0),-.41,nod=.26*q,head=1.57*t,arms={'R':(pt,(-1,-.3,0))})
                 prop(bouquet,pt,-.34)
+                for j,(other,gait) in enumerate(waiting):
+                    robot(other,f,(0,0,0),-1.42,head=.13*math.sin(j+f*.054),
+                          walk=(gait,(4.31+1.62*j,.88,0),10+j*9,.29))
                 snow.at(f,.5)
-                view((-.66,-4.19,1.42),(.14,.28,1.43),44)
-        if k=='609b':
-            cook,r=take('LR')
-            # Linked posed meshes form the queue behind the visitor.
-            for j in range(1,10):
-                c=bpy.data.objects.new('queue',None)
-                bpy.context.collection.objects.link(c)
-                c.location=(.69+1.36*j,.1+1.15*j,0)
-                c.rotation_euler.z=-1.15
-                for mesh in list(r.rig.children):
-                    if mesh.type!='MESH' or mesh.hide_render: continue
-                    duplicate=mesh.copy()
-                    duplicate.parent=c
-                    duplicate.parent_type='OBJECT'
-                    duplicate.matrix_basis=mesh.matrix_world.copy()
-                    bpy.context.collection.objects.link(duplicate)
-            for f,u in beat():
-                human(cook,f,(-.86,.02,0),1.11,(4,3,2),tilt=-.17*u)
-                robot(r,f,(.69,.1,0),-.98,nod=.13)
-                snow.at(f,.42)
-                view((1.1+3*u,-4.4-5*u,1.6+2.6*u),(2.6*u,2*u,1.22),35)
+                view((-.66+3.1*t,-4.19-6.71*t,1.42+1.37*t),(.14+2.56*t,.28,1.43-.23*t),44-8*t,0)
     elif k=='611g':
         stage()
         pho,r=take('FR')
@@ -104,7 +106,7 @@ def school(k,take,beat,view,prop,people,stage):
             for i,(h,walk) in enumerate(zip(crowd,walks)):
                 human(h,f,(0,0,0),aim=((1 if i%2==0 else -1)*u,-4,1.22),walk=walk)
             view((.15,-4.6-2.67*u,1.26),(0,-1.95*u,1.14),38)
-    elif k in ('612a','612b','612b_161','612c','612d','612e','612f','612g','612g_270','614a','604h','604i','604j'):
+    elif k in ('603d','612a','612b','612b_161','612c','612d','612e','612f','612g','612g_270','614a','604h','604i','604j'):
         corridor()
         if k=='612g':
             h,=take('W')
@@ -119,37 +121,31 @@ def school(k,take,beat,view,prop,people,stage):
                 human(girl,f,(x+.33,-.43,0),-.25,(x-.22,0,1.57),tilt=.2*math.sin(f*.053))
                 if 'W' in people: human(people['W'],f,(.67,-.49,0),.29,(1,-3,1.5),{'L':target((1.13,-.94,1.25),(.39,-.9,.18))})
                 view((-.51,-4.37 if x else -3.2,1.43),(-.14,0,1.23),39 if x else 50,.38)
-        elif k=='612d':
-            pho,p,r=take('FPR')
-            for f,u in beat():
-                human(pho,f,(-.84,-.43,0),.53,(.23,-.88,1.62),{'L':target((-.23,-.54,.99),(1,0,0),amt=ease(f,8,32))})
-                human(p,f,(0,.22,0),-.22,(-.96,-.7,1.08+u*.6))
-                robot(r,f,(1.21,.17,0),-.53,nod=.43*u)
-                view((.42,-5.37,1.25),(.14,0,1.22),41)
-        elif k=='612e':
-            p,w=take('PW')
-            walk=Stroll(p,(-.4,.08,0),(-3.4,-1.2,0),57,.47)
-            for f,u in beat():
-                human(w,f,(.61,.14,0),-.87,(-1-u*2,-.53,1.52),{'R':target((-.11,-.21,1.15),(-1,-.4,.1),amt=ease(f,42,86))})
-                human(p,f,(-.4,.08,0),.83,(.64-5*ease(f,23,58),-.62,1.68),walk=walk if f>=57 else None)
-                view((-.17,-4.88,1.41),(-.2-.78*u,0,1.12),41)
-        elif k in ('604h','604i','614a','612g_270'):
+        elif k in ('614a','612g_270'):
             pho,w=take('FW')
             for f,u in beat():
-                q=ease(f,10,49)
-                human(pho,f,(-.62,-.06,0),.85,(.6,0,1.6),{'L':target((-.14,-.25,1.03),(.9,-.3,.24),amt=q)})
-                human(w,f,(.56,0,0),-.8,(-.62,0,1.06+.34*(1-q)),tilt=.12*q)
-                x={'604h':.39,'604i':-.38,'614a':0,'612g_270':.2}[k]
-                view((x,-3.55,1.37),(x,0,1.23),52,.44)
+                human(pho,f,(-.72,-.06,0),.74,(.6,0,1.6),tilt=-.12*ease(f,5,39))
+                human(w,f,(.56,0,0),-.8,(-.72,0,1.06),tilt=.12*u)
+                view((.1,-3.91,1.37),(0,0,1.23),49,.19)
         else:
-            p,w=take('PWR' if k=='612a' else 'PW')[:2]
+            p,w,pho,r=take('PWFR')
+            departing=k=='612e'
+            if departing: walk=Stroll(p,(-1.11,0,0),(-3.75,-1.73,0),57,.47)
             for f,u in beat():
-                q=ease(f,31,66)
-                x=-.5 if k!='612a' else -.19
-                human(p,f,(x,0,0),.93,(.56,-.1,1.59-.25*u),{'L':target((x+.52,-.34,1.23),(.86,-.47,.1),amt=(1-q)*.8)})
-                arms={side:target((.91+sd*.7,-.21,1.41),(sd,0,0),amt=q) for side,sd in [('L',1),('R',-1)]} if k=='612a' else None
-                human(w,f,(.91 if arms else .5,0,0),-.22 if arms else -.93,(x,0,1.46),arms,lean=.09*q,tilt=.09*math.sin(f*.05))
-                if 'R' in people: robot(people['R'],f,(-1.38,.18,0),.54,nod=.24*q)
-                view((.44-.8*u,-5.43 if arms else -2.94,1.58),(-.13 if arms else 0,0,1.18 if arms else 1.53),38 if arms else 52,.44)
+                t=ease(f,57,88) if k=='604h' else 1-ease(f,15,66) if k=='604j' else float(k=='604i')
+                if k=='612d': t=ease(f,14,48)-ease(f,108,151)
+                human(p,f,(-1.11,0,0),.92,(.08,0,1.6),tilt=.09*u,
+                      walk=walk if departing and f>=57 else None)
+                arms=None
+                if k=='612a':
+                    arms={side:target((sd*.67,-.29,1.32),(sd,0,0),amt=ease(f,32,65)-ease(f,108,151))
+                          for side,sd in [('L',1),('R',-1)]}
+                if departing: arms={'R':target((-.72,-.31,1.15),(-1,-.4,.1),amt=ease(f,42,86))}
+                human(w,f,(0,.07,0),-.82+1.64*t,(-1.11+2.25*t,-.12,1.55-.48*t),arms,lean=.04*u)
+                human(pho,f,(1.14,0,0),-.94,(0,0,1.6),tilt=-.1*u)
+                robot(r,f,(-2.31,.53,0),.8,nod=.14+.25*u)
+                wide=k in ('612a','612d','612e')
+                x=-.53 if wide else 0
+                view((x,-6.61 if wide else -4.76,1.39),(x,0,1.12),41 if wide else 43,.12)
     else:
         raise ValueError(k)

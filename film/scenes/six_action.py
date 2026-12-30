@@ -32,7 +32,14 @@ def audience():
     wall()
     rows()
 
-if k in ('601f','602e','611b','608b','608g'):
+if k in ('608a','608f'):
+    audience()
+    h,=take('W')
+    chair(0,.29)
+    for f in beat():
+        human(h,f,(0,0,0),aim=(0,-4,1.6),seat=.52,lean=.12*u,tilt=-.28*u if k=='608f' else 0)
+        view((.13,-3.61,1.21),(0,0,1.14),48)
+elif k in ('601f','602e','611b','608b','608g'):
     winter=k=='611b'
     if winter:
         snow=snowfield()
@@ -44,7 +51,7 @@ if k in ('601f','602e','611b','608b','608g'):
     gloves=k in ('602e','611b','608g')
     actor,=take('R' if isbot else 'W')
     if gloves: pair=mitts()
-    if not isbot: chair(0,0)
+    if not isbot: chair(0,.29)
     for f in beat():
         c=clap(f)
         if isbot:
@@ -55,7 +62,7 @@ if k in ('601f','602e','611b','608b','608g'):
                                seat=None if winter else .14,
                                arms=palms(0,-.59,z,c))
         else:
-            bones,world=human(actor,f,(0,0,0),aim=(0,-4,1.6),arms=applause(0,-.5,1.22,c),seat=.45,lean=.1*c)
+            bones,world=human(actor,f,(0,0,0),aim=(0,-4,1.6),arms=applause(0,-.5,1.22,c),seat=.52,lean=.1*c)
         if gloves: glove_at(pair,f,actor,bones,world)
         if isbot and not winter:
             view((.13,-4.68+.72*u,.92),(0,-.18,.69),40)
@@ -113,7 +120,7 @@ else:
     def ticks():
         for i in beat():
             yield i,u
-    if k.startswith(('611','612','609','616')) or k in ('614a','614b','604h','604i','604j'):
+    if k.startswith(('611','612','609','616')) or k in ('603d','614a','614b','604h','604i','604j'):
         school(k,take,ticks,view,prop,people,stage)
     elif k.startswith(('30','603d','613','614')):
         choice(k,take,ticks,view,prop,people,stage)

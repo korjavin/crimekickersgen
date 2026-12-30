@@ -2,66 +2,10 @@
 from six_common import *
 
 def choice(k,take,beat,view,prop,people,stage):
-    if k in ('603d','603d_375'):
-        floor()
-        h,=take('W')
-        lids=carton()
-        for f,u in beat():
-            close_lid(lids,f,.2+.74*u)
-            human(h,f,(0,.07,0),aim=(0,-.3,4),seat=.1,arms={side:target((sd*.55,-.26,1.23),(sd*.4,0,1)) for sd,side in [(1,'L'),(-1,'R')]})
-            view((.04,-.74,4.22),(0,.03,.38),43,.12)
-    elif k in ('304b','304d','306cb','306d'):
-        from s304_merge import cyan,metal
-        from mathutils import Vector
-        snow=snowfield()
-        for x in range(-5,6):
-            box(x,2,.22,.98,.68,.44,'#758da4')
-            box(x,2,.46,1,.69,.08,'#f3fcff')
-        if k=='304b':
-            p,w=take('PW')
-            glow=group('joining hands',lambda:egg((0,0,0),(.15,.16,.16),'*#69ffff',0))
-            for f,u in beat():
-                t=ease(f,12,56)
-                for x,h in [(-.59,p),(.59,w)]:
-                    hand={side:target((x*.55*(1-t),-.21+sd*.16,1.19),(-x,0,.03),amt=.3+.7*t)
-                          for side,sd in [('L',1),('R',-1)]}
-                    human(h,f,(x,0,0),-x*2.35,(-x,0,1.53),hand,lean=.12*t)
-                prop(glow,(0,-.27,1.18),scale=.001+10*ease(f,75,120)**3)
-                snow.at(f,.3)
-                view((.34,-3.93,1.47),(0,0,1.28),46,.66)
-        elif k=='304d':
-            r,=take('R')
-            for f,u in beat():
-                robot(r,f,(0,0,0),head=.42*math.sin(5*u),nod=.32,
-                      arms={side:((sd*.46,-.59,1.41),(sd*.24,-.56,.68),ease(f,7,48)) for side,sd in [('L',1),('R',-1)]})
-                cyan(r,f)
-                snow.at(f,.31)
-                view((.14,-4.73,1.61),(0,0,1.49),46,.74)
-        else:
-            r,dad=take('RM')
-            box(0,-.71,.89,1.65,.85,1.78,'#524253')
-            box(0,-.71,1.79,1.71,.9,.085,'#ffb971')
-            # Atop the high pedestal in the tight reverse angle.
-            for a in (-1,1):
-                box(a*.239,-.75,1.99,.018,.32,.32,'#d56522')
-                box(0,-.75+a*.164,1.99,.49,.018,.32,'#f7832b')
-            for f,u in beat():
-                t=(.46*u+.07*math.sin(15*u)) if k=='306cb' else .46+.54*u
-                palm=V((.04,-.71,2.38-.51*t))
-                # Raise the machine behind the insert so the hands are at chest height.
-                a=dict(r.hang)
-                a['head']=X(.46)
-                for side,delta in [('L',(0,0,0)),('R',(-.18,.03,.1))]:
-                    a=metal(r,f,a,V(),side,palm+V(delta)-V((0,0,.75)),(-.9,-.3,.15) if side=='L' else (.88,-.2,.15),(0,0,1))
-                put(r,f,a,V(),(0,0,.75),0)
-                cyan(r,f,1-.93*t)
-                human(dad,f,palm+V((0,0,.034)),0,(0,-2,3.8),size=.145)
-                snow.at(f,.27)
-                view((-.5,-3.14 if k=='306cb' else -2.37,2.81),(0,-.69,2.37-.27*t),49,.19)
-    elif k=='613b':
+    if k=='613b':
         floor()
         wall()
-        chair(0,0)
+        chair(0,0,turn=pi)
         pair=mitts()
         r,=take('R')
         for f,u in beat():
@@ -81,16 +25,16 @@ def choice(k,take,beat,view,prop,people,stage):
         chair(-1.06,0,legs=6)
         leaning=chair(0,0,legs=2)
         leaning.rotation_euler.y=-.32
-        chair(1.05,0,hole=True)
+        chair(1.05,0,turn=pi,hole=True)
         if k=='613c':
             r,=take('R')
             tool=group('driver',lambda:(box(0,0,-.09,.025,.025,.28,'#b0a7a5'),egg((0,0,.12),(.059,.058,.116),'#1d6773')))
             for f,u in beat():
                 a=.03*math.sin(f*.25)
-                pt=(1.03,-.05,.72+a)
+                pt=(.85,.21,.65+a)
                 key(tool,f,location=pt,rotation_euler=(.3,.2,math.sin(.2*f)))
-                robot(r,f,(1.27,.62,0),head=-.23,nod=.46,seat=.15,arms={'R':(pt,(0,-1,0))})
-                view((1.99,-2.88,1.52),(1,.12,.87),47,.42)
+                robot(r,f,(1.27,.89,0),head=-.23,nod=.46,seat=.15,arms={'R':(pt,(0,-1,0))})
+                view((3.37,-1.84,1.91),(1,.12,.87),47,.42)
         else:
             p,r=take('PR')
             for f,u in beat():
@@ -128,15 +72,23 @@ def choice(k,take,beat,view,prop,people,stage):
         floor()
         wall()
         h=take('WD' if k=='614e' else 'W')[0]
-        frame=chair(0,0,hole=True)
+        frame=chair(0,.18)
+        frame.scale=(1.65,1.65,1)
         for f,u in beat():
             rise=ease(f,20,104) if k=='614e' else 0
             c=clap(f) if k=='614c' else 0
             arms=applause(0,-.45,.94,c) if k=='614c' else None
-            human(h,f,(0,0,0),0,(0,-3,1.62),arms,seat=.18+.67*rise,tilt=.12*math.sin(f*.065))
-            key(frame,f,location=(0,0,.42*rise),rotation_euler=(.05*math.sin(f*.16),0,0))
+            a=motion.idle(h,f,f/24)
+            sitting,offset=seated(h,a,.55)
+            for side in ('L','R'):
+                for part in ('thigh','shin','foot'):
+                    name=part+'.'+side
+                    rest=V(h.joints[name][1])-V(h.joints[name][0])
+                    sitting[name]=V(sitting[name]).normalized().lerp(rest.normalized(),rise)
+            pos=(0,-.43*rise,0)
+            pose(h,f,pos,0,(0,-3,1.62),arms,lean=.08,base=(sitting,offset*(1-rise)))
             if k=='614e':
-                human(people['D'],f,(.74,0,0),-1.2,(0,0,1),{'R':target((.29,-.13,.45+.4*rise),(-1,0,0))},lean=.18*(1-rise))
-            view((.7,-3.82,1.06),(.15,0,.78+.26*rise),44,.3)
+                human(people['D'],f,(.89,-.39,0),-1.2,(0,0,1.2),lean=.21*(1-rise))
+            view((.52,-4.91,1.1),(.15,0,.91+.19*rise),44,.18)
     else:
         raise ValueError(k)

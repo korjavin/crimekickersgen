@@ -40,6 +40,11 @@ def finish(env,people):
         if want:
             for f in frames: primm.coat(people['P'],f,f)
         else: primm.coat(people['P'],1,stop)
+    if not want:
+        from draft_review import review
+        review(out,k,frames,people,cam)
+        import os
+        if os.getenv('CK_REVIEW_ONLY'): return
     render(out,stop,[],want)
 
 def floor():
