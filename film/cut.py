@@ -2,6 +2,7 @@
 """Editing in FilmCraft: cut.py <timeline.json> <out.mp4>. Also leaves out.fcproj, which opens in FilmCraft for changes by hand.
 timeline.json: {"name", "size": [w, h], "picture": [[clip, first frame, frames], ...], "sound": {"Voices": {"type": "dialogue|music|sfx|ambience",
 "db": track volume, "clips": [[file, first frame, frames or null], ...]}, ...}}; 24 frames a second; paths are absolute.
+For a cuts-only board, use a .wav output for the mix and keep the same editable project.
 Dialogue is brought to one loudness, and music goes down under dialogue. A new cut replaces the project: save changes made by hand under another name."""
 import json, subprocess, sys, tempfile
 from pathlib import Path
@@ -52,7 +53,7 @@ def main():
     if music:
         todo.append(("essentialSound.generateDucking", dict(clips=music)))
     run(project, todo)
-    r = subprocess.run(["filmcraft-cli", "--compact", "--project", str(project), "export", str(out), "--format", "h264"], capture_output=True, text=True)
+    r = subprocess.run(["filmcraft-cli", "--compact", "--project", str(project), "export", str(out), "--format", "wav" if out.suffix.lower()==".wav" else "h264"], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout[-600:] + r.stderr[-600:])
     print(out)
