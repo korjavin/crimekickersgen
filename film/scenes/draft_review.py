@@ -13,7 +13,7 @@ def review(out, shot, frames, actors, camera):
     props=[]
     for o in scene.objects:
         if o.type!='MESH' or o.hide_render or not o.parent: continue
-        if o.parent.name.split('.')[0] in ('flap','red seat','fallen stars','falling night','night','support','flowers','rolling moon','moon','driver'):
+        if o.parent.name.split('.')[0] in ('flap','red seat','fallen stars','falling night','night','support','flowers','rolling moon','moon','driver','tape','exit','curtain','lid'):
             props.append(o)
     report['props']=sorted({o.parent.name for o in props})
     torsos={}
@@ -41,10 +41,20 @@ def review(out, shot, frames, actors, camera):
             if max(b-a)<.1: continue
             bounds.append((o.parent.name,o.matrix_world.inverted_safe(),a,b))
         end={}
+        # Use the actual posed skeleton to prune distant rows of chairs.
+        # Radius includes all limb endpoints and a margin for costume volume.
+        all_bounds=bounds
         for i,h in actors.items():
             rig=h.rig.evaluated_get(deps)
             mat=rig.matrix_world
             bones=rig.pose.bones
+            center=mat@bones['hips'].head
+            radius=max((mat@b.tail-center).length for b in bones)+.75
+            bounds=[]
+            for name,inv,lo,hi in all_bounds:
+                rel=inv@center
+                if all(lo[j]-radius*Vector(inv[j][:3]).length<=rel[j]<=hi[j]+radius*Vector(inv[j][:3]).length for j in range(3)):
+                    bounds.append((name,inv,lo,hi))
             head=mat@bones['head'].head
             screen=world_to_camera_view(scene,camera,head)
             end[i]=dict(xyz=list(mat@bones['hips'].head),screen=list(screen))

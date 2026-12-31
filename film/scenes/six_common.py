@@ -2,7 +2,11 @@
 from four_kitchen import *
 from heroes import daughter,lunchlady
 from four_common import dialogue
-from six_timing import SHOTS,lines
+import os
+if os.getenv("CK_SCOUT"):
+    from scout_timing import SHOTS,lines
+else:
+    from six_timing import SHOTS,lines
 from shots import W,P,M,F,D,L
 from s07_people import tips
 from s09_common import WALK
@@ -37,13 +41,16 @@ def finish(env,people):
     out,k,stop,frames,want,cam=env
     jumps(cam,cam.data)
     if 'P' in people:
+        top=.524 if os.getenv('CK_SCOUT') and (SHOTS['chair'][0]<=SHOTS[k][0]<=SHOTS['rise'][0] or k in ('spectators','twoagain','relief')) else None
+        if top:
+            from scout_props import fold_hem
+            fold_hem(people['P'])
         if want:
-            for f in frames: primm.coat(people['P'],f,f)
-        else: primm.coat(people['P'],1,stop)
+            for f in frames: primm.coat(people['P'],f,f,seat_top=top)
+        else: primm.coat(people['P'],1,stop,seat_top=top)
     if not want:
         from draft_review import review
         review(out,k,frames,people,cam)
-        import os
         if os.getenv('CK_REVIEW_ONLY'): return
     render(out,stop,[],want)
 

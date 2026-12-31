@@ -608,7 +608,7 @@ def clean_shadows():
     kit.clean_light("primm", named("trousers", "harness", "grip", "wrap", "guard", "pommel", "sheath", "keeper", "clasp"), named("coat", "collar", "hair", "head"))
 
 
-def coat(hero, first, last, air=.045, steps=6):
+def coat(hero, first, last, air=.045, steps=6, seat_top=None):
     """Hang the coat on poses that are already keyed, frames first..last. Same poses, same result.
 
     Four chains trail the hips like damped pendulums and are pushed out by the legs. air: seconds of lag when he moves.
@@ -702,7 +702,13 @@ def coat(hero, first, last, air=.045, steps=6):
                 for _ in range(8):
                     for j in range(1, 4):
                         for t in (.25, .5, .75, 1):
-                            off = push(p[j - 1].lerp(p[j], t), ck, caps, behind)
+                            sample = p[j - 1].lerp(p[j], t)
+                            off = push(sample, ck, caps, behind)
+                            if seat_top is not None and sample.z < seat_top:
+                                off.z = max(off.z, seat_top - sample.z)
+                                # Fold the back hem onto the cushion.
+                                if ck[0] == "B":
+                                    off.y += .28 * (seat_top - sample.z)
                             p[j] = p[j] + off * t
                             if j > 1:
                                 p[j - 1] = p[j - 1] + off * (1 - t)
