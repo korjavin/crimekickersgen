@@ -64,10 +64,11 @@ def audit():
                 f"eq(n\\,{t + offset})" for t in times for offset in (-12, -1, 0, 12)
             )
             ff(
+                "-reinit_filter", "0",
                 "-i",
                 full,
                 "-vf",
-                f"select={select},scale=256:144,tile=4x12:padding=2",
+                f"select={select},scale=256:144,tile=4x{len(times)}:padding=2,format=yuvj420p",
                 "-frames:v",
                 1,
                 dest / f"cuts-{i:02}.jpg",
