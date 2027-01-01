@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><meta charset="UTF-8">
+<title>Crime Kickers · 07 · На двоих</title>
+<style>
+*{box-sizing:border-box} body{margin:0 auto;width:95%;max-width:1450px;background:#101721;color:#f8eedb;font:16px system-ui}
+header{display:flex;align-items:baseline;gap:20px}small{color:#eebd66;letter-spacing:2px}
+main{display:grid;grid-template-columns: minmax(0, 1fr) minmax(260px,28%);gap:22px}
+video{width:100%;max-height:76vh;background:#05090c;border-radius:8px}
+form{display:flex;flex-direction:column;gap:12px}
+textarea,button{background:#1d2937;color:inherit;font:inherit;border:1px solid #425266;border-radius:7px;padding:10px}
+textarea{width:100%;min-height:140px;flex:1;resize:vertical}
+button{cursor:pointer;text-align:left}button:hover{border-color:#eebd66}
+button[type=submit]{background:#eebd66;color:#131b23;text-align:center;font-weight:650}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+nav button{font-size:14px}
+@media(max-width:850px){main{display:block}video{max-height:52vh}}
+</style>
+<header><small>CRIME KICKERS / 07</small><h2>На двоих</h2>Звуковая раскадровка</header>
+<main><section><video id="film" controls playsinline src="seven.mp4"></video>
+<button type="button" id="play">▶ Смотреть со звуком</button> <output id="state">Загрузка…</output>
+<nav>CHAPTER_BUTTONS</nav></section>
+<form data-agterm="session.overlay.submit">
+<label for="notes">Комментарии к монтажу</label>
+<button type="button" id="stamp">＋ Вставить время и поставить на паузу</button>
+<textarea id="notes" name="value" placeholder="Что изменить?"></textarea>
+<button type="submit">Отправить комментарии</button></form></main>
+<script>
+const film=document.querySelector('video'), notes=document.querySelector('textarea')
+const state=document.getElementById('state')
+const play=document.getElementById('play')
+function update(){
+  state.textContent=film.error?'Ошибка видео '+film.error.code:
+   (film.paused?'Пауза':'Идёт')+' · '+film.currentTime.toFixed(1)+' / '+film.duration.toFixed(1)+' с · '+(film.muted?'без звука':'звук '+Math.round(100*film.volume)+'%')
+  play.textContent=film.paused?'▶ Смотреть со звуком':'Ⅱ Пауза'
+}
+play.onclick=()=>{
+  if (!film.paused) {film.pause();return}
+  film.muted=false
+  film.volume=1
+  film.play().catch(e=>{state.textContent=e.message})
+}
+for(const ev of ['loadedmetadata','error','timeupdate','volumechange','play','pause']) film.addEventListener(ev,update)
+update()
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  film.currentTime=Number(b.dataset.at)
+  film.play()
+})
+document.querySelector('#stamp').onclick=()=>{
+  film.pause()
+  const t=Math.floor(film.currentTime)
+  notes.value+=(notes.value?'\n':'')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' '
+  notes.focus()
+}
+</script></html>
