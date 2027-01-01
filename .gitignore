@@ -10,3 +10,6 @@ episodes/
 
 .DS_Store
 __pycache__/
+
+# Local YouTube thumbnails for Studio
+/Covers/
