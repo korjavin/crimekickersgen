@@ -31,7 +31,7 @@ from s09_common import span
 
 out, *want = sys.argv[sys.argv.index("--") + 1 :]
 Path(out).mkdir(parents=True, exist_ok=True)
-stage = kit.stage(1280, 720, bg="#536495")
+stage = kit.stage(1920, 1080, bg="#536495")
 stage.eevee.taa_render_samples = 4
 kit.sun((0.43, 0.67, -1), 2.6)
 cam = kit.camera((0, -5, 1), (0, 0, 1))
