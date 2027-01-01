@@ -1,4 +1,4 @@
-"""Build the Part Seven animatic and self-contained agterm review page."""
+"""Build the Part Seven animatic and local agterm review page."""
 
 from pathlib import Path
 
@@ -29,6 +29,8 @@ def duration(p):
 
 
 def speech(k):
+    if k == "replay":
+        return out / "lift.mp3"
     return root / "sound/board/scout_report.mp3" if k == "no" else out / (k + ".mp3")
 
 
@@ -36,59 +38,32 @@ def picture(item):
     (k, _, desc, _, _, _), n = item
     dest = out / f"{k}-{n}.mp4"
     still = out / f"{k}.png"
-    if k == "more":
-        still = out / "line.png"
-    if k == "portrait":
-        still = out / "son.png"
     if k == "go":
         still = out / "lamp.png"
     src = master if desc.startswith("@") and k != "go" else still
-    if dest.exists() and dest.stat().st_mtime > max(
-        src.stat().st_mtime, Path(__file__).stat().st_mtime
+    if (
+        desc != "@title"
+        and dest.exists()
+        and dest.stat().st_mtime
+        > max(src.stat().st_mtime, Path(__file__).stat().st_mtime)
     ):
         return dest
     if desc == "@title":
-        sp.run(
-            [
-                "magick",
-                "-size",
-                "960x540",
-                "xc:#111927",
-                "-fill",
-                "#ffd384",
-                "-font",
-                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-                "-pointsize",
-                "58",
-                "-gravity",
-                "center",
-                "-annotate",
-                "+0-30",
-                "CRIME KICKERS",
-                "-fill",
-                "white",
-                "-pointsize",
-                "22",
-                "-annotate",
-                "+0+40",
-                "PART SEVEN     /     STORYBOARD",
-                still,
-            ],
-            check=True,
-        )
-        src = still
-    if src == master:
+        frames = out.parent / "end7"
+        if n != 72 or not (frames / "f_0072.png").exists():
+            raise RuntimeError("Render s17_card.py end7 before assembling the board")
+        args = ["-framerate", 24, "-start_number", 1, "-i", frames / "f_%04d.png"]
+        vf = "scale=960:540,setsar=1"
+    elif src == master:
         args = ["-ss", desc[1:], "-i", master]
-        vf = "scale=960:540,setsar=1" + (
-            ",hue=s=0" if k in ("orders", "chance", "two") else ""
-        )
+        vf = "scale=960:540,setsar=1" + (",hue=s=0" if k in ("two", "replay") else "")
     else:
         args = ["-i", src]
         push = 0 if k in ("credits", "bowls") else 0.055
         vf = f"scale=2880:1620:force_original_aspect_ratio=increase,crop=2880:1620,zoompan=z=1+{push}*on/{n}:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d={n}:s=960x540:fps=24,setsar=1"
     if k == "exit":
         vf += ",hflip"
-    if k == "dad":
+    if k == "father":
         vf += ",trim=duration=1.25,tpad=stop_mode=clone:stop_duration=4"
     if k in ("go", "occupied", "no", "lid", "boot", "new"):
         x, y, z = {
@@ -169,7 +144,7 @@ def build(seq, name):
     playlist = out / (name + ".list")
     playlist.write_text("".join(f"file '{p.name}'\n" for p in parts))
     for music, a, b, g in [
-        ("order", "orders", "invite", 0.16),
+        ("order", "replay", "invite", 0.16),
         ("friends", "invite", "occupied", 0.2),
         ("chase", "snow", "wave", 0.17),
         ("empty", "chip", "return", 0.21),

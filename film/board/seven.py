@@ -87,10 +87,6 @@ beat(
 
 def draw(row):
     k, cast, desc, *_ = row
-    if k == "portrait":
-        k = "son"
-    if k == "more":
-        k = "line"
     if desc.startswith("@") or (out / f"{k}.png").exists():
         return
     p = out / f"{k}.txt"
@@ -110,6 +106,8 @@ def draw(row):
 
 def speak(row):
     k, _, _, _, v, line = row
+    if k == "replay":
+        k = "lift"
     if v and k != "no":
         sp.run(
             [sys.executable, root / "voice.py", v, line, out / f"{k}.mp3"], check=True
@@ -125,20 +123,18 @@ joke = rows
 rows = []
 boss = "George"
 beat("last", "", "@336.25", 5.75)
-beat("orders", "", "@279.75", 4, N, "They'd sent a scout to bring Pho-boman back.")
-beat("chance", "", "@283.75", 3.25, N, "He gave him a turn on stage instead.")
+beat("replay", "", "@279.75", 4.5, boss, "Again.")
 beat("two", "", "@297.25", 2.25)
-beat("lift", "", "@339.25", 2, boss, "Again.")
 beat(
-    "portrait",
+    "son",
     "B",
     lab
     + "Close on framed family snapshot on executive desk. The grey haired director alone in sharp focus smiling in front of his Budapest branch. Rest of photo hidden by foreground chair back.",
     5,
     N,
-    "The man in the photo ran the Budapest branch.",
+    "The director of the Budapest branch had an excellent reference.",
 )
-beat("dad", "", "@329.75", 4, N, "His dad, in that chair, owned all of GastroDefense.")
+beat("father", "", "@329.75", 4, N, "His father. He owned all of GastroDefense.")
 beat("send", "", "@339.25", 2.5, boss, "Send Searcher.")
 beat(
     "plane",
@@ -189,13 +185,6 @@ beat(
     3,
     N,
     "They made it as far as the tram stop.",
-)
-beat(
-    "friendsstop",
-    "MPW",
-    stop
-    + "Medium wide. Three friends only. Tiebi in beret and Primm waiting on bench under glass shelter, Windman walks up to them from left. They wave hello to friends off camera. Snowflakes fall.",
-    3,
 )
 beat(
     "snow",
@@ -340,13 +329,6 @@ beat(
     4,
 )
 beat(
-    "threshold",
-    "RF",
-    tram
-    + "Profile side view inside the wooden passenger compartment. Warm light. Full body of small Pho-boman now clearly IN the tram on wooden floor at LEFT between red bench seats, a meter to the left of the open door, one arm still stiff. The enormous robot remains OUTSIDE on the snowy street through open door on RIGHT. It has just let go of his shoulders, reaching one hand inside. No snow inside. No one else.",
-    3,
-)
-beat(
     "closed",
     "RF",
     tram
@@ -473,11 +455,10 @@ beat(
     "more",
     "",
     lab
-    + "Close-up of one luminous amber square CPU sealed in one glass dome on dark workbench at left. The only other objects are rows of perfectly flat grey blank square silicon wafers lined up on the production belt, stretching to vanishing point. NO other domes. NO people. NO characters.",
+    + "One glowing amber chip in clear capsule in foreground. Rows of thousands of blank grey chips on conveyors recede to infinity.",
     5,
     boss,
     "Make more.",
 )
-
 if __name__ == "__main__":
     run()
