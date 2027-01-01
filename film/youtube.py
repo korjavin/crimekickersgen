@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The film on the Crime Kickers channel: youtube.py who | upload <film.mp4> "<title>" [unlisted | private] | status <video id> | subtitles <video id> <film.srt> [language]
+"""The film on the Crime Kickers channel: youtube.py who | upload <film.mp4> "<title>" [unlisted | private] [--made-for-kids] | status <video id> | subtitles <video id> <film.srt> [language]
 youtube.py allow              prints a link: the author opens it on any computer, picks the channel, says yes, and copies the address of the page that then does not open
 youtube.py allow "<address>"  makes a new key from it, checks that it opens the Crime Kickers channel, and puts it into stash
 Keys come from stash, nothing is printed or stored. It cannot publish: only the author makes a film public, in YouTube Studio.
@@ -82,11 +82,16 @@ def main():
         s = json.loads(call(API + "upload/youtube/v3/captions?uploadType=multipart&part=snippet", body, {**me, "Content-Type": f"multipart/related; boundary={edge}"}, "PUT" if old else "POST")[1])["snippet"]
         print("subtitles", s["language"], s["status"])
     else:
+        kids = '--made-for-kids' in rest[2:]
+        if kids:
+            rest.remove('--made-for-kids')
+        if len(rest) not in (2, 3):
+            sys.exit(__doc__)
         film, title, privacy = Path(rest[0]), rest[1], (rest[2:] or ["unlisted"])[0]
         if privacy not in ("unlisted", "private"):
             sys.exit("only unlisted or private: the author publishes")
         size = str(film.stat().st_size)
-        about = {"snippet": {"title": title, "categoryId": "1"}, "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
+        about = {"snippet": {"title": title, "categoryId": "1"}, "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": kids}}
         to, _ = call(API + "upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&notifySubscribers=false", json.dumps(about).encode(),
                      {**me, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": size})
         with open(film, "rb") as f:
