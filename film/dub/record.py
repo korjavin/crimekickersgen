@@ -26,7 +26,7 @@ def source(k):
         FILM / "sound"
         if k.startswith("s12_")
         else BOARD
-        if k[0].isdigit()
+        if k[0].isdigit() or k.startswith(("scout_", "tries_"))
         else BOARD / "dinner"
     )
     return root / (k + ".mp3")

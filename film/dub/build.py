@@ -6,6 +6,7 @@ import sys
 from functools import lru_cache
 
 import numpy as np
+import scout_audio
 from record import CODE, FILM, LANG, OUT, lines
 from timeline import IDS, TOTAL, early, schedule
 
@@ -24,6 +25,14 @@ def audio(path, fx="anull"):
 
 
 def bed(n):
+    if n == 6:
+        backing = audio(scout_audio.backing())
+        size = TOTAL[n] * U
+        assert abs(len(backing) - size) < U
+        track = np.zeros((size, 2), dtype=np.float32)
+        track[: min(size, len(backing))] = backing[:size]
+        assert not np.any(track[: scout_audio.OPENING * U])
+        return track
     if n <= 3:
         track = np.zeros((TOTAL[n] * U, 2), "f")
         spoken = lines(n)
@@ -84,6 +93,8 @@ def bed(n):
 def voice(k, limit, lo, hi):
     path = OUT / "takes" / (k.rstrip("<>") + ".mp3")
     fx = "lowpass=f=1800" if k == "506c_1" else "anull"
+    if k in scout_audio.LOW:
+        fx = "apad=pad_dur=0.12,aresample=48000,asetrate=40320,aresample=48000,atempo=1.190476"
     x = audio(path, fx)[round(lo * R) : round(hi * R)].copy()
     active = np.where(abs(x[:, 0]) > max(0.0003, np.max(abs(x)) * 0.004))[0]
     assert len(active) > 0, k
@@ -131,6 +142,11 @@ def build(n):
         seq[j * block : (j + 1) * block] *= np.linspace(
             gain[j], gain[min(j + 1, size - 1)], block
         )[:, None]
+    if n == 6:
+        length = scout_audio.OPENING * U
+        tag = audio(OUT / "5.wav")
+        assert len(tag) == TOTAL[5] * U
+        seq[:length] = tag[-length:]
     report = []
     for a, k, t, lo, hi in rows:
         x, speed = voice(k, t, lo, hi)

@@ -3,9 +3,10 @@
 import json
 import re
 import subprocess
+import sys
 
 from record import CODE, LANG, OUT
-from timeline import IDS, TOTAL
+from timeline import IDS, TOTAL, with_opening
 
 
 def probe(path):
@@ -57,11 +58,12 @@ def check(n):
         timing = [
             [a - TOTAL[4] + 332, k, l, s] for a, k, l, s in tag if a >= TOTAL[4] - 332
         ] + timing
+    timing = with_opening(n, timing)
     for frame, key, length, speed in timing:
         assert round(frame * 1000 / 24) in starts, key
     print(n, duration, "seconds,", len(timing), "spoken cues,", len(cues), "captions")
 
 
 if __name__ == "__main__":
-    for n in range(1, 6):
+    for n in map(int, sys.argv[1:]) if sys.argv[1:] else range(1, len(TOTAL)):
         check(n)

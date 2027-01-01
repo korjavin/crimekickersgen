@@ -3,16 +3,29 @@
 import itertools
 import json
 import re
+import sys
 import textwrap
 
+import scout_audio
 from record import LANG, OUT, lines
-from timeline import IDS, TOTAL
+from timeline import IDS, TOTAL, with_opening
 
 SOUNDS = {
     "de": ("Das Mädchen niest", "Primm niest", "Dreimal langsames Klatschen"),
     "ru": ("Девочка чихает", "Примм чихает", "Три медленных хлопка"),
 }
 REVEALS = {
+    "scout_scan",
+    "scout_alone",
+    "scout_free",
+    "tries_17",
+    "scout_sit",
+    "tries_34",
+    "tries_return",
+    "tries_06",
+    "tries_27",
+    "tries_43",
+    "scout_spectators",
     "501d_0",
     "02a_0",
     "04b_0",
@@ -59,6 +72,9 @@ def captions(n):
         tag = json.loads((OUT / "4-timing.json").read_text())
         rows = [[a - start, k, l, s] for a, k, l, s in tag if a >= start] + rows
         text.update(lines(4))
+    if n == 6:
+        rows = with_opening(n, rows)
+        text.update(lines(5))
     blocks = []
     for frame, key, length, speed in rows:
         k = key.rstrip("<>")
@@ -84,6 +100,8 @@ def captions(n):
     if n == 5:
         effects = [(89.8, 90.8), (248.625, 249.625), (263.225, 266.325)]
         blocks.extend((a, b, f"[{s}]") for (a, b), s in zip(effects, SOUNDS[LANG]))
+    if n == 6:
+        blocks.extend(scout_audio.effects(LANG))
     blocks.sort()
     result = []
     for i, (start, end, s) in enumerate(blocks):
@@ -117,5 +135,5 @@ def captions(n):
 
 
 if __name__ == "__main__":
-    for n in range(1, 6):
+    for n in map(int, sys.argv[1:]) if sys.argv[1:] else range(1, len(TOTAL)):
         captions(n)

@@ -1,13 +1,22 @@
-"""Reconstruct the five approved sound timelines without changing picture or original audio."""
+"""Reconstruct the approved sound timelines without changing picture or original audio."""
 
 import json
 import sys
 
+import scout_audio
 from record import FILM, HERE, OUT, lines
 
 sys.path.extend(str(FILM / p) for p in ["scenes", "board", "batch"])
-TOTAL = [0, 16060, 10058, 7119, 6051, 6633]
-IDS = ["", "Bwq8cD5vGCU", "YG8TkYK6H24", "YxtPYmvsg3Y", "AvidRO2Ri9o", "BOHRowYiYds"]
+TOTAL = [0, 16060, 10058, 7119, 6051, 6633, scout_audio.FRAMES]
+IDS = [
+    "",
+    "Bwq8cD5vGCU",
+    "YG8TkYK6H24",
+    "YxtPYmvsg3Y",
+    "AvidRO2Ri9o",
+    "BOHRowYiYds",
+    "iLCz3Y1ji_g",
+]
 
 
 def early(n):
@@ -108,6 +117,8 @@ def cues(n):
                 shift = 144 if a >= 3378 else 0
                 yield a + 7 + shift, k, b + shift
         assert b + 144 == TOTAL[n]
+    elif n == 6:
+        yield from scout_audio.cues()
     else:
         import encore_finish as e
 
@@ -115,6 +126,16 @@ def cues(n):
         for k, f in e.START.items():
             for at, path, _ in e.timing(k)[1]:
                 yield f + at - 1, path.stem, f + e.timing(k)[0]
+
+
+def with_opening(n, rows):
+    if n == 6:
+        start = TOTAL[5] - scout_audio.OPENING
+        tag = json.loads((OUT / "5-timing.json").read_text())
+        opening = [[a - start, k, l, s] for a, k, l, s in tag if a >= start]
+        assert [x[:2] for x in opening] == [[226, "511c_0"], [322, "511d_0"]]
+        return opening + rows
+    return rows
 
 
 def schedule(n):
@@ -137,7 +158,7 @@ def schedule(n):
 
 
 if __name__ == "__main__":
-    for n in range(1, 6):
+    for n in map(int, sys.argv[1:]) if sys.argv[1:] else range(1, len(TOTAL)):
         rows = list(schedule(n))
         print(
             n,
