@@ -141,6 +141,34 @@ def build(seq, name):
         t += n
     with ThreadPoolExecutor(3) as pool:
         parts = list(pool.map(picture, items))
+    if name == "seven-edit":
+        first = next(i for i, (row, _) in enumerate(items) if row[0] == "inside")
+        assert [(row[0], frames) for row, frames in items[first : first + 2]] == [
+            ("inside", 96),
+            ("closed", 96),
+        ]
+        pilot = out / "threshold-192.mp4"
+        ff(
+            "-framerate",
+            24,
+            "-start_number",
+            1,
+            "-i",
+            out.parent / "tram-v2/f_%04d.png",
+            "-frames:v",
+            192,
+            "-vf",
+            "scale=960:540,setsar=1",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            16,
+            pilot,
+        )
+        assert abs(duration(pilot) - 8) < 0.001
+        parts[first : first + 2] = [pilot]
     playlist = out / (name + ".list")
     playlist.write_text("".join(f"file '{p.name}'\n" for p in parts))
     for music, a, b, g in [
@@ -246,4 +274,7 @@ def build(seq, name):
 
 
 if __name__ == "__main__":
-    build(joke, "invitation") if "preview" in sys.argv else build(rows, "seven")
+    if "preview" in sys.argv:
+        build(joke, "invitation")
+    else:
+        build(rows, "seven-edit" if "edit" in sys.argv else "seven")
