@@ -8,6 +8,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / "scenes")]
 import bpy
 import draft_review
+import seven_ice
 from four_kitchen import (
     V,
     X,
@@ -108,6 +109,16 @@ panels = [group("exit.tramDoor", panel) for _ in range(2)]
 r = rtv02.build()
 rtv02.crisp(r)
 pho = phoboman.build()
+
+
+# Carry the rim frost from the exterior close-up into the wider interior shot.
+def flake():
+    for i in range(3):
+        spoke = box(0, 0, 0, 0.067, 0.004, 0.007, "*#d6faff", 0)
+        spoke.rotation_euler.y = math.pi * i / 3
+
+
+frost = [group("ice.rim", flake) for _ in range(14)]
 frames = list(span(want, 192))
 for f in frames:
     lower = ease(f, 21, 54)
@@ -152,7 +163,23 @@ for f in frames:
     if f >= 54:
         a.update(motion.planted(pho, (0, 0, 0)))
     a["head"] = Zt(0.43 + 0.83 * ease(f, 59, 103)) @ X(-0.2)
-    put(pho, f, a, (0, 0, 0), pos, 0)
+    M, W = put(pho, f, a, (0, 0, 0), pos, 0)
+    # Both feet remain locked at touchdown. Heat returns slowly in the tram.
+    seven_ice.lock(pho, f, M, W, 1 - ease(f, 80, 188))
+    head = W @ M["head"] @ pho.rest["head"].inverted()
+    for i, crystal in enumerate(frost):
+        x = -156 + i * 24
+        z = 69 + 31 * math.sin(i * 0.88)
+        size = 0.01 + (0.55 + 0.35 * (i % 3)) * (1 - ease(f, 54 + i * 3, 134 + i * 3))
+        key(
+            crystal,
+            f,
+            location=head @ phoboman.lay(x, z, 12),
+            rotation_euler=(
+                head.to_quaternion() @ Zt(x / 227) @ X(-z / 185)
+            ).to_euler(),
+            scale=(size,) * 3,
+        )
     for s, panel_obj in zip((-1, 1), panels):
         key(
             panel_obj,

@@ -12,7 +12,7 @@ work = root.parent / "out/film7"
 dest = work / "render"
 board = work / "board"
 src = next((work.parent / "film6/scout-film").glob("Crime*.mp4"))
-archive = {"last": 8070, "replay": 6714, "two": 7134, "father": 7914, "send": 8142}
+archive = {"last": 8070, "replay": 6714, "two": 7134, "send": 8142}
 
 
 def plans():
@@ -25,8 +25,10 @@ def plans():
         if k == "one":
             k, n = "cafe", 336
         unit = "base"
-        if k in archive or k in ("credits", "threshold", "cafe"):
+        if k in archive or k in ("credits", "cafe"):
             unit = "existing"
+        elif k == "threshold":
+            unit = "tram"
         elif k in [
             "invite",
             "dinner",
@@ -93,8 +95,6 @@ def make(plan):
         vf = "scale=1920:1080,setsar=1"
         if k in ("replay", "two"):
             vf += ",hue=s=0"
-        if k == "father":
-            vf += ",trim=duration=1.25,tpad=stop_mode=clone:stop_duration=4"
     else:
         folder = work / "end7" if k == "credits" else d
         if unit != "existing" and not all(
@@ -110,8 +110,7 @@ def make(plan):
                     "scenes/seven_" + unit + ".py",
                     "--",
                     d,
-                    k,
-                    n,
+                    *([] if unit == "tram" else [k, n]),
                     stdout=log,
                     stderr=sp.STDOUT,
                 )
@@ -194,6 +193,10 @@ if __name__ == "__main__":
     else:
         jobs = [p for p in shots if p[0] in sys.argv[1:] or p[2] in sys.argv[1:]]
         assert jobs
+        # The scanner uses the shot through the tram window as its target photo.
+        if any(k in ("on", "away") for k, _, _ in jobs):
+            make(next(plan for plan in shots if plan[0] == "again"))
+            jobs = [plan for plan in jobs if plan[0] != "again"]
         with cf.ThreadPoolExecutor(1 if "--single" in sys.argv else 2) as pool:
             runs = {pool.submit(make, p): p for p in jobs}
             bad = []

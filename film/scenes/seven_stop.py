@@ -9,6 +9,7 @@ from math import cos, pi, sin, tau
 
 import bpy
 import draft_review
+import seven_ice
 import seven_parts
 from four_kitchen import (
     V,
@@ -292,6 +293,7 @@ if k in ("frost", "wave", "exit", "carry"):
 
 
 def freeze(f, M, W, level):
+    seven_ice.lock(pho, f, M, W, ease(level, 0.1, 0.9))
     head = W @ M["head"] @ pho.rest["head"].inverted()
     for i, o in enumerate(frost):
         x = -156 + i * 24
@@ -489,15 +491,13 @@ def tapping(f, t):
 
 
 if k == "legs":
-    bugs = [seven_parts.spider(0.053 + 0.011 * (i % 3)) for i in range(24)]
-    # Distant dust following the first articulated climbers.
-    specks = [egg((0, 0, 0), (0.012, 0.017, 0.009), "#191525", 0) for _ in range(140)]
+    bugs = [seven_parts.spider(0.081 + 0.011 * (i % 3)) for i in range(12)]
 
 
 def swarm(f, t):
     a, m = scout(f)
     put(r, f, a, m, step, 0)
-    for i, o in enumerate(bugs + specks):
+    for i, o in enumerate(bugs):
         u = (0.618034 * i + 0.73 * t) % 1
         s = 1 if i % 2 else -1
         angle = 1.27 * sin(11.9 * i)
@@ -510,7 +510,7 @@ def swarm(f, t):
             o,
             f,
             location=pos,
-            rotation_euler=(pi * 0.5 * ease(u, 0.35, 0.49), 0, angle + pi),
+            rotation_euler=(-pi * 0.5 * ease(u, 0.35, 0.49), 0, angle + pi),
         )
         if i < len(bugs):
             seven_parts.crawl(o, f, f * 0.165 + i * 0.73)
@@ -605,26 +605,53 @@ def exchange(f, t):
         seven_parts.crawl(o, f, f * 0.119 + 0.25 * i)
 
 
-if k == "away":
-    machine = searcher.build()
-    machine.root.location = (2.51, 0.94, 0)
-    machine.root.rotation_euler.z = 1.84
+if k in ("on", "away"):
+    import seven_target
+
+    seven_target.install(r, out)
+    leaving = [seven_parts.spider(0.082) for _ in range(8)]
 
 
 def depart(f, t):
-    if k == "on":
-        a, m = scout(f)
-        put(r, f, a, m, zero, 0)
-        rtv02.scan(r, f, glow=ease(t, 0.21, 0.38), spot=0, point=0.15)
+    close = k == "on"
+    u = 0.28 * t if close else 0.28 + 0.72 * t
+    for i, bug in enumerate(leaving):
+        side = 1 if i % 2 else -1
+        angle = (i // 2 - 1.5) * 0.39
+        progress = max(0, u * 1.55 - i * 0.035)
+        distance = 0.15 + max(0, progress - 0.34) * 4.3
+        height = 0.012 + max(0, 0.34 - progress) * 1.92
+        key(
+            bug,
+            f,
+            location=(
+                side * (0.24 + distance * cos(angle)),
+                distance * sin(angle),
+                height,
+            ),
+            rotation_euler=(
+                pi / 2 * (1 - ease(progress, 0.28, 0.35)),
+                0,
+                side * pi / 2 + side * angle,
+            ),
+        )
+        seven_parts.crawl(bug, f, 0.19 * f + i)
+    a, m = scout(f)
+    put(r, f, a, m, zero, 0)
+    if close:
         shot(cam, f, (0.06, -1.3 - 0.94 * t, 2.09), (0, 0, 1.98 - 0.19 * t), 54)
     else:
-        yaw = 1.84 * ease(t, 0, 0.32)
-        d = 3.63 * max(0, t - 0.24)
-        a, m = scout(f, d, ease(t, 0.21, 0.33))
-        put(r, f, a, m, Zt(yaw) @ V((0, -d, 0)), yaw)
-        rtv02.scan(r, f, glow=1, spot=0, point=0.15)
-        searcher.pose(machine, f, 2.46 * t)
-        shot(cam, f, (-2.03 + 1.18 * t, -6.11, 1.66), (1.32 + 2.01 * t, 0.76, 0.98), 40)
+        zoom = 1 - (1 - ease(t, 0.105, 0.65)) ** 2
+        sweep = ease(t, 0.71, 0.99)
+        a["head"] = Zt(0.19 * sweep)
+        put(r, f, a, m, zero, 0)
+        shot(
+            cam,
+            f,
+            (0.06 * (1 - zoom), -7.8 + 7.13 * zoom, 1.3 + 0.715 * zoom),
+            (0, 0, 1.08 + 0.934 * zoom),
+            54,
+        )
 
 
 for f in frames:

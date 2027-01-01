@@ -146,10 +146,10 @@ ids = {
     "no": "R",
     "teach": "F",
     "blend": "WR",
-    "lamp": "R",
-    "go": "WR",
+    "lamp": "WRF",
+    "go": "WRF",
     "occupied": "R",
-    "flight": "FR",
+    "flight": "WRF",
     "snow": "W",
     "upwind": "",
     "boot": "M",
@@ -184,8 +184,11 @@ if k in ("blend", "flight"):
     gait = rtv02.Gait(r, WALK)
 if k == "blend":
     pair = Stroll(w, (-0.87, 2.61, 0), (-0.87, -3, 0), 1, 0.71, go=False)
+if k == "lamp":
+    approach = Stroll(pho, (3.77, -0.18, 0), (1.97, -0.18, 0), 1, 0.82, go=False)
 if k == "flight":
-    leave = Stroll(pho, (-0.76, 0, 0), (-0.76, -4, 0), 40, 0.68)
+    leave = Stroll(pho, (1.97, -0.18, 0), (1.97, -4, 0), 40, 0.68)
+    wind_leave = Stroll(w, (-1, -0.38, 0), (-1, -4, 0), 40, 0.71)
 if k == "swarm":
     hunter = searcher.build()
 walkers = []
@@ -260,15 +263,23 @@ if k in ("boot", "lid", "gust"):
 
             legs.append(group("leg", leg, (j * 0.003, 0, 0.014), parent=bug))
 if k == "gaps":
+    # Metal shutter captive in the shelter uprights, with a continuous pull bar.
+    for x in (0.028, 1.612):
+        box(x, 1.22, 0.69, 0.062, 0.09, 1.38, "#a13434")
+        box(x, 1.168, 0.69, 0.022, 0.019, 1.38, "#ff8561")
+    box(0.82, 1.22, 1.32, 1.67, 0.128, 0.09, "#a13434")
 
-    def ad():
-        box(0, 0, 0, 1.64, 0.052, 0.74, "#df7835")
-        box(0, -0.03, 0, 1.58, 0.018, 0.68, "#ffe8ae")
-        egg((-0.27, -0.052, 0), (0.245, 0.014, 0.245), "#da452e")
-        for s in (-1, 1):
-            box(0.325, -0.052, 0.096 * s, 0.46, 0.017, 0.081, "#a44730")
+    def shutter():
+        box(0, 0, 0, 1.54, 0.054, 0.746, "#677f9c")
+        for i in range(-3, 4):
+            box(0, -0.032, i * 0.103, 1.53, 0.026, 0.087, "#a1c2dc")
+        for z in (-0.342, 0.342):
+            box(0, -0.032, z, 1.54, 0.044, 0.058, "#a13434")
+        for x in (-0.56, 0.56):
+            box(x, -0.065, 0.21, 0.04, 0.09, 0.072, ink)
+        rod((-0.57, -0.093, 0.21), (0.57, -0.093, 0.21), 0.025, "#d94b32")
 
-    panel = group("exit.ad", ad)
+    panel = group("exit.shutter", shutter)
 
 # Flecks travel in independently moving sheets, with lanes around the pedestrians.
 cloud = []
@@ -374,8 +385,6 @@ def scout(f, u):
         a["hand.R"] = (-0.16, -0.16, -1)
     else:
         at.x = 1.04
-        if k == "lid":
-            a["head"] = X(-0.13 * ease(u, 0.39, 0.87) * (0.78 + 0.22 * sin(f * 0.38)))
     put(r, f, a, d, at, yaw)
     speaking = k in ("no", "occupied") and 9 <= f <= 32
     rtv02.scan(
@@ -470,8 +479,11 @@ for f in frames:
                 ),
             )
         if k == "lamp":
-            view((-0.46, -6.69, 1.17), (-0.46, 0, 1.36), 40)
+            walk(pho, approach, f, (0.68, 0, 2.28))
+            pose(w, f, (-1, -0.38, 0), 0.84, (0.68, 0, 2.28))
+            view((0.3, -6.95, 1.17), (0.3, 0, 1.36), 40)
         if k == "go":
+            pose(pho, f, (1.97, -0.18, 0), -pi / 2, (0.68, 0, 2.28))
             pose(
                 w,
                 f,
@@ -488,21 +500,25 @@ for f in frames:
                     )
                 },
             )
-            view((-0.41, -6.18, 1.49), (-0.41, 0, 1.34), 40)
+            view((0.34, -6.45, 1.49), (0.34, 0, 1.34), 40)
         if k == "occupied":
             view((0.45, -2.58 + 0.29 * u, 2.25), (0.68, 0, 2.11), 52)
         if k == "flight":
             if f <= 40:
                 pose(
+                    w, f, (-1, -0.38, 0), 0.84 * (1 - ease(f, 20, 40)), (0.68, 0, 2.28)
+                )
+                pose(
                     pho,
                     f,
-                    (-0.76, 0, 0),
-                    0.26 * (1 - ease(f, 20, 40)),
+                    (1.97, -0.18, 0),
+                    -pi / 2 * (1 - ease(f, 20, 40)),
                     (0.68, -0.1, 2.22),
                 )
             else:
                 walk(pho, leave, f)
-            view((0, loc.y - 6.63, 1.26), (0, loc.y, 1.38), 40)
+                walk(w, wind_leave, f)
+            view((0.34, loc.y - 6.63, 1.26), (0.34, loc.y, 1.38), 40)
     if k in ("teach", "flight"):
         for j, o in enumerate(wisps):
             if k == "teach":
@@ -511,7 +527,11 @@ for f in frames:
                 radius = 0.34 * sin(pi * t)
             else:
                 t = max(0, min(1, (f - j * 1.3) / 24))
-                p = (-0.76 + 1.61 * t, -0.04, 1.41 + 1.03 * t + 0.066 * sin(t * 7 + j))
+                p = (
+                    1.97 - 1.29 * t,
+                    -0.18 * (1 - t),
+                    1.41 + 1.03 * t + 0.066 * sin(t * 7 + j),
+                )
                 radius = (0.51 + 0.7 * t) * sin(pi * t)
             key(o, f, location=p, scale=(max(0.001, radius),) * 3)
     if k in ("snow", "defend", "gust"):
@@ -582,19 +602,20 @@ for f in frames:
             view((0.245, -0.71, 0.198), (0.23 - 0.102 * u, -0.121, 0.072), 58)
         elif k == "lid":
             x = 0.158 * (1 - ease(u, 0.02, 0.47))
-            p = (1.04 + x, -((0.282**2 - x * x) ** 0.5), 1.928 + 0.008 * sin(0.47 * f))
-            angle = 1.43
+            # Feet land on the metal shoulder lip under the vent.
+            p = (1.04 + x, -((0.285**2 - x * x) ** 0.5), 1.925 + 0.001 * sin(0.47 * f))
+            angle = 0
             view((1.33, -1.28 + 0.18 * u, 2.19), (1.08, -0.24, 1.979), 61)
         else:
             t = ease(f, 19, 38)
             p = (1.04 + 2.87 * t, -0.28 - 0.14 * t, 1.93 + 0.78 * sin(t * pi))
-            angle = 1.43 + 8 * t
+            angle = 8 * t
         key(
             bug,
             f,
             location=p,
             rotation_euler=(0, angle, 0),
-            scale=(1.63 if k == "gust" else 1,) * 3,
+            scale=(1 + 0.63 * t if k == "gust" else 1,) * 3,
         )
         for i, o in enumerate(legs):
             key(
@@ -626,7 +647,7 @@ for f in frames:
             (0.82, 1.2, z),
             {
                 side: (
-                    (0.8 - s * 0.28, 1.14, z + 0.21),
+                    (0.8 - s * 0.28, 1.117, z + 0.21),
                     (0, 0.48, -1),
                     (0, 1, 0.48),
                     0.07,

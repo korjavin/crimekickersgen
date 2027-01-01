@@ -64,7 +64,8 @@ def audit():
                 f"eq(n\\,{t + offset})" for t in times for offset in (-12, -1, 0, 12)
             )
             ff(
-                "-reinit_filter", "0",
+                "-reinit_filter",
+                "0",
                 "-i",
                 full,
                 "-vf",

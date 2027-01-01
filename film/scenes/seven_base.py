@@ -94,38 +94,132 @@ def lab(depth=5):
         box(s * 3, 0, 0.002, 0.055, 23, 0.004, red, 0)
 
 
+def patriarch():
+    # The same jaw as his son. The white walrus moustache and round gold
+    # spectacles are distinct even at the scale of the picture on the desk.
+    palette = {
+        "HAIR": "#faf5ea",
+        "HAIR_D": "#a8adbc",
+        "SHINE": "#ffffff",
+        "SUIT": "#29223c",
+        "SUIT_D": "#171328",
+        "ORANGE": "#9c1724",
+        "ORANGE_D": "#590c1b",
+        "BROW": "#fff6e2",
+    }
+    old = {name: getattr(boss, name) for name in palette}
+    try:
+        for name, colour in palette.items():
+            setattr(boss, name, kit.hexc(colour))
+        h = boss.build()
+    finally:
+        for name, colour in old.items():
+            setattr(boss, name, colour)
+
+    def attach(name, data, colour, edge=0):
+        o = kit.mesh(name, data, mat(colour))
+        h.skin(o, ["head"])
+        o.visible_shadow = False
+        if edge:
+            kit.ink_outline(o, edge)
+
+    for sign in (-1, 1):
+        tuft = [
+            (sign * x, y, z, w, r)
+            for x, y, z, w, r in (
+                (0, 932, 126, 5, 6),
+                (10, 933, 127, 10, 9),
+                (21, 937, 130, 9, 10),
+                (31, 943, 136, 7, 7),
+                (36, 949, 144, 1, 1),
+            )
+        ]
+        attach(
+            "moustache",
+            kit.tube(
+                [(*boss.P(x, y, z), boss.X(w), boss.X(r)) for x, y, z, w, r in tuft],
+                wide=(0, 1, 0),
+            ),
+            "#fff8ec",
+            0.0014,
+        )
+        loops = []
+        for j in range(49):
+            a = tau * j / 48
+            loops.append(
+                [
+                    boss.P(
+                        sign * 21 + (17 + 1.65 * cos(b)) * cos(a),
+                        938 + 1.65 * sin(b),
+                        94 + (16 + 1.65 * cos(b)) * sin(a),
+                    )
+                    for b in (tau * i / 8 for i in range(8))
+                ]
+            )
+        attach("gold rim", kit.rings(loops), "*#ffc853", 0.0011)
+        attach(
+            "temple",
+            kit.ball(boss.P(sign * 38, 969, 94), (0.003, 0.056, 0.003)),
+            "#e59830",
+        )
+    attach("bridge", kit.ball(boss.P(0, 936, 93), (0.012, 0.003, 0.003)), "#ffc853")
+    return h
+
+
 def portrait():
     lab()
-    # A shallow model inside the gilt frame. The desk masks everything below the bust.
     box(0, -0.25, 0.94, 5, 1.05, 0.21, ink)
     box(0, -0.78, 0.98, 4.9, 0.02, 0.025, red)
-    box(-0.91, -1.03, 1.16, 1.18, 0.24, 2.32, "#080818")
-    box(-0.33, -1.03, 1.16, 0.031, 0.27, 2.32, "#461724")
+    # The inset figures and frame hold perfectly still across the cut.
     box(0, 0.17, 1.326, 0.96, 0.04, 0.55, "*#6ab6ec")
     for j in range(7):
         box((j - 3) * 0.131, 0.13, 1.267, 0.125, 0.02, 0.405, "#476887")
         box((j - 3) * 0.131, 0.108, 1.291, 0.103, 0.02, 0.294, "*#82bddb")
-    box(0, 0.08, 1.394, 0.95, 0.03, 0.095, steel)
-    letters("branch", "BUDAPEST", 0.25, white, 0.001, slant=0).location = (
-        0.215,
+    box(0, 0.08, 1.516, 0.95, 0.03, 0.092, steel)
+    letters("branch", "BUDAPEST", 0.32, white, 0.001, slant=0).location = (
+        0,
         0.06,
-        1.394,
+        1.516,
     )
-    for s in (-1, 1):
+    for sign in (-1, 1):
         for y, w, c in [(-0.185, 0.052, "#ab5927"), (-0.22, 0.016, "#ffc252")]:
-            box(0.46 * s, y, 1.326, w, 0.035, 0.568, c, 0.001)
-            box(0, y, 1.326 + 0.257 * s, 0.92, 0.035, w, c, 0.001)
-    h = boss.build()
-    put(h, 1, boss.stand(h), (0, 0, 0), (-0.084, -0.057, 0.30), 0.02, 0.619)
+            box(0.46 * sign, y, 1.326, w, 0.035, 0.568, c, 0.001)
+            box(0, y, 1.326 + 0.257 * sign, 0.92, 0.035, w, c, 0.001)
+    son = boss.build()
+    put(son, 1, boss.stand(son), (0, 0, 0), (-0.141, -0.066, 0.293), 0.09, 0.59)
+    dad = patriarch()
+    put(dad, 1, boss.stand(dad), (0, 0, 0), (0.141, -0.04, 0.262), -0.09, 0.61)
+    if k == "father":
+        live = patriarch()
+        box(0.87, 0.88, 1.01, 0.86, 0.19, 1.92, ink)
+        box(0.87, 0.77, 1.01, 0.79, 0.08, 1.84, "#481a2b")
+        for sign in (-1, 1):
+            box(0.87 + sign * 0.386, 0.72, 1.01, 0.013, 0.015, 1.8, "#bc7835")
     for f, t in timeline():
         u = ease(t, 0, 1)
-        shot(
-            cam,
-            f,
-            (0.083 - 0.09 * u, -2.14 + 0.62 * u, 1.39),
-            (0.007, -0.1, 1.35 + 0.024 * u),
-            49,
-        )
+        if k == "son":
+            shot(
+                cam,
+                f,
+                (-0.01 - 0.1 * u, -2.04 + 0.48 * u, 1.39),
+                (-0.09 * u, -0.1, 1.34 + 0.021 * u),
+                49,
+            )
+        else:
+            turn = ease(t, 0.15, 0.61)
+            a = boss.stand(live)
+            a["head"] = Zt(-0.36 + 0.39 * turn) @ X(0.16 - 0.19 * turn)
+            put(live, f, a, (0, 0, 0), (0.87, 0.40, -1.285), -0.08, 1.56)
+            live.face.set(
+                f, cold=1, blink=max(0, 1 - abs(f - 29) / 3), down=0.71 * (1 - turn)
+            )
+            shot(
+                cam,
+                f,
+                (0.42 + 0.20 * u, -2.96 + 0.78 * u, 1.54),
+                (0.41 + 0.18 * u, 0.02, 1.398 + 0.062 * u),
+                49,
+            )
 
 
 def jet(flying):
@@ -635,29 +729,98 @@ def capsule():
     return group("bell jar", cover)
 
 
-def reclaim():
-    lab(16)
-    box(0, 0, 0.455, 0.707, 0.65, 0.901, ink)
-    for s in (-1, 1):
-        box(0.312 * s, 0, 0.936, 0.078, 0.658, 0.102, steel)
-        box(0, 0.29 * s, 0.936, 0.57, 0.084, 0.102, steel)
-        box(0.254 * s, 0, 0.942, 0.027, 0.49, 0.038, red)
-        box(0, 0.238 * s, 0.942, 0.51, 0.027, 0.038, red)
-        box(0.303 * s, 0, 0.991, 0.043, 0.48, 0.012, "#fa9928")
-    box(0, 0, 0.908, 0.51, 0.499, 0.009, red)
-    for j in range(-4, 5):
-        box(j * 0.053, 0, 0.917, 0.028, 0.433, 0.007, "*#ffb72b")
-    for j in range(22):
-        spark = egg((0, 0, 0), (0.004, 0.004, 0.013), warm if j % 2 else red, 0)
-        x, y, a = rng.uniform(-0.234, 0.23), rng.uniform(-0.2, 0.19), rng.random()
+def furnace():
+    # Keep the heat currents moving through all five cuts.
+    offset = {"bin": 0, "defect": 72, "know": 144, "glass": 192, "more": 288}[k]
+    box(0, 0, 0.416, 0.707, 0.65, 0.828, ink)
+    for sign in (-1, 1):
+        box(0.312 * sign, 0, 0.902, 0.078, 0.658, 0.17, steel)
+        box(0, 0.29 * sign, 0.902, 0.57, 0.084, 0.17, steel)
+        # Refractory brick, dark at the lip and incandescent below.
+        for j in range(7):
+            a = (j - 3) * 0.076
+            box(0.265 * sign, a, 0.918, 0.022, 0.074, 0.101, "#973721", 0.001)
+            box(a, 0.239 * sign, 0.918, 0.074, 0.021, 0.101, "#be4721", 0.001)
+        box(0.254 * sign, 0, 0.894, 0.01, 0.46, 0.046, "*#ff5a14", 0)
+        box(0, 0.228 * sign, 0.894, 0.51, 0.01, 0.046, "*#ffa31d", 0)
+        for side in (-1, 1):
+            disc(0.314 * sign, 0.286 * side, 0.986, 0.013, 0.006, silver)
+        box(0.31 * sign, 0, 0.99, 0.055, 0.506, 0.009, "#ffb014", 0.001)
+        for j in range(-3, 4):
+            # Diagonal black stripes painted on the metal guard.
+            points = [
+                (sign * 0.31 + dx, j * 0.068 + dy + dx * 0.69, 0.995)
+                for dx, dy in (
+                    (-0.027, -0.017),
+                    (0.027, -0.017),
+                    (0.027, 0.017),
+                    (-0.027, 0.017),
+                )
+            ]
+            kit.mesh("hazard paint", (points, [(0, 1, 2, 3)]), mat(ink), False)
+
+    metal = bpy.data.materials.new("molten metal")
+    metal.use_nodes = True
+    nodes = metal.node_tree.nodes
+    link = metal.node_tree.links.new
+    nodes.clear()
+    texture = nodes.new("ShaderNodeTexNoise")
+    texture.noise_dimensions = "4D"
+    texture.inputs["Scale"].default_value = 4.7
+    texture.inputs["Detail"].default_value = 3.8
+    texture.inputs["Roughness"].default_value = 0.53
+    texture.inputs["Distortion"].default_value = 0.68
+    link(nodes.new("ShaderNodeTexCoord").outputs["Generated"], texture.inputs["Vector"])
+    for f, t in timeline():
+        phase = texture.inputs["W"]
+        phase.default_value = (offset + f) * 0.0065
+        phase.keyframe_insert("default_value", frame=f)
+    ramp = nodes.new("ShaderNodeValToRGB")
+    stops = ramp.color_ramp.elements
+    stops.remove(stops[1])
+    for i, (pos, colour) in enumerate(
+        (
+            (0.28, "#351427"),
+            (0.39, "#772024"),
+            (0.406, "#d6300b"),
+            (0.46, "#ff5a08"),
+            (0.52, "#ff9f10"),
+            (0.546, "#fff892"),
+            (0.56, "#ffd934"),
+            (0.65, "#ff6d0f"),
+            (0.72, "#85131a"),
+        )
+    ):
+        stop = stops.new(pos) if i else stops[0]
+        stop.position = pos
+        stop.color = (*kit.hexc(colour), 1)
+    link(texture.outputs["Fac"], ramp.inputs["Fac"])
+    glow = nodes.new("ShaderNodeEmission")
+    link(ramp.outputs["Color"], glow.inputs["Color"])
+    link(glow.outputs[0], nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    kit.box("melt", (-0.254, 0.254), (-0.233, 0.233), (0.84, 0.88), metal, 0)
+
+    for j in range(32):
+        spark = egg((0, 0, 0), (0.002, 0.002, 0.006), warm if j % 2 else red, 0)
+        x, y = rng.uniform(-0.219, 0.219), rng.uniform(-0.185, 0.185)
+        phase, speed, height = (
+            rng.random(),
+            rng.uniform(0.8, 1.6),
+            rng.uniform(0.06, 0.226),
+        )
         for f, t in timeline():
-            p = (a + f / 24) % 1
+            p = (phase + speed * (offset + f) / 24) % 1
             key(
                 spark,
                 f,
-                location=(x + 0.02 * sin(tau * p), y, 0.92 + p * 0.175),
-                scale=(1 - p,) * 3,
+                location=(x + 0.019 * sin(tau * p), y, 0.877 + height * p * (2 - p)),
+                scale=(1 - p**2,) * 3,
             )
+
+
+def reclaim():
+    lab(16)
+    furnace()
     after = k in ("glass", "more")
     if after:
         banks()
@@ -705,9 +868,9 @@ def reclaim():
             shot(
                 cam,
                 f,
-                (0.32 - 0.12 * t, -1.23, 0.235 + z + 0.29 * t),
+                (0.32 - 0.12 * t, -1.23, 0.295 + z + 0.54 * t),
                 (0, 0, z - 0.058),
-                46 + 8 * t,
+                46 + 11 * t,
             )
         elif k == "defect":
             a = dict(h.hang)
@@ -740,7 +903,7 @@ def reclaim():
             )
 
 
-if k == "son":
+if k in ("son", "father"):
     portrait()
 elif k in ("cross", "home"):
     flight()
