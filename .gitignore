@@ -13,3 +13,6 @@ __pycache__/
 
 # Local YouTube thumbnails for Studio
 /Covers/
+
+# Local alternate audio and captions for Studio
+/languages/

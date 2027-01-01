@@ -8,7 +8,7 @@ import textwrap
 
 import scout_audio
 from record import LANG, OUT, lines
-from timeline import IDS, TOTAL, with_opening
+from timeline import TOTAL, delivery, pending, with_opening
 
 SOUNDS = {
     "de": ("Das Mädchen niest", "Primm niest", "Dreimal langsames Klatschen"),
@@ -128,12 +128,12 @@ def captions(n):
             body = s[:cut] + "\n" + s[cut + 1 :]
         assert body.count("\n") <= 1, body
         result.append(f"{i + 1}\n{stamp(start)} --> {stamp(stop)}\n{body}\n\n")
-    path = OUT / "delivery" / f"Crime-Kickers-{n:02d}-{IDS[n]}-{LANG}.srt"
+    path = delivery(n).with_suffix(".srt")
     assert path.with_suffix(".m4a").is_file()
     path.write_text("".join(result), encoding="utf-8")
     print(n, len(result))
 
 
 if __name__ == "__main__":
-    for n in map(int, sys.argv[1:]) if sys.argv[1:] else range(1, len(TOTAL)):
+    for n in map(int, sys.argv[1:]) if sys.argv[1:] else pending():
         captions(n)

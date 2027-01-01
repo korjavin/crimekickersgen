@@ -12,7 +12,7 @@ python3 film/dub/captions.py
 python3 film/dub/check.py
 ```
 
-Recording uses ElevenLabs credits for missing or changed takes. Local takes are cached by language, speaker and text. Build checks the presence of speech in the encoded audio by waveform correlation. Check the printed speed factors and review the performance by ear. The final check verifies the audio stream, language tag, running time, caption layout and cue starts. Each delivery folder contains one M4A and one UTF-8 SRT per video ID. No command here contacts YouTube.
+Recording uses ElevenLabs credits for missing or changed takes. Local takes are cached by language, speaker and text. Build checks the presence of speech in the encoded audio by waveform correlation. Check the printed speed factors and review the performance by ear. The final check verifies the audio stream, language tag, running time, caption layout and cue starts. Ready files go directly into the generator’s local `languages/` folder. Each pair shares an episode number, video ID and language suffix. After upload, remove the pair from this folder. With no episode arguments, captions and check only process episodes present there for the selected language. Keep voice takes, timing files and reusable masters in `out/`. No command here contacts YouTube.
 
 ## The Scout
 

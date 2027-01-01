@@ -4,7 +4,7 @@ import json
 import sys
 
 import scout_audio
-from record import FILM, HERE, OUT, lines
+from record import FILM, HERE, LANG, OUT, lines
 
 sys.path.extend(str(FILM / p) for p in ["scenes", "board", "batch"])
 TOTAL = [0, 16060, 10058, 7119, 6051, 6633, scout_audio.FRAMES]
@@ -17,6 +17,21 @@ IDS = [
     "BOHRowYiYds",
     "iLCz3Y1ji_g",
 ]
+
+
+def delivery(n):
+    return FILM.parent / "languages" / f"Crime-Kickers-{n:02d}-{IDS[n]}-{LANG}.m4a"
+
+
+def pending():
+    episodes = [
+        n
+        for n in range(1, len(TOTAL))
+        if delivery(n).is_file() or delivery(n).with_suffix(".srt").is_file()
+    ]
+    if not episodes:
+        print(f"No {LANG} files in languages/")
+    return episodes
 
 
 def early(n):

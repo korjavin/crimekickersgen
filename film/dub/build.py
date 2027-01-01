@@ -1,4 +1,4 @@
-"""Audio only. Run with numpy and ffmpeg. All writes stay in the language output directory."""
+"""Audio only. Run with numpy and ffmpeg. Export M4A to languages/ and keep work files under out/."""
 
 import json
 import subprocess as sp
@@ -7,15 +7,13 @@ from functools import lru_cache
 
 import numpy as np
 import scout_audio
-from record import CODE, FILM, LANG, OUT, lines
-from timeline import IDS, TOTAL, early, schedule
+from record import CODE, FILM, OUT, lines
+from timeline import TOTAL, delivery, early, schedule
 
 R = 48000
 U = 2000
 FF = ["ffmpeg", "-v", "error", "-y", "-threads", "1"]
 RAW = ["-ar", "48000", "-ac", "2", "-f", "f32le"]
-DIR = OUT / "delivery"
-DIR.mkdir(exist_ok=True)
 
 
 @lru_cache(20)
@@ -169,7 +167,8 @@ def build(n):
         input=seq.tobytes(),
         check=True,
     )
-    path = DIR / f"Crime-Kickers-{n:02d}-{IDS[n]}-{LANG}.m4a"
+    path = delivery(n)
+    path.parent.mkdir(exist_ok=True)
     sp.run(
         FF
         + [

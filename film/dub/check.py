@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from record import CODE, LANG, OUT
-from timeline import IDS, TOTAL, with_opening
+from timeline import TOTAL, delivery, pending, with_opening
 
 
 def probe(path):
@@ -32,7 +32,7 @@ def millis(stamp):
 
 
 def check(n):
-    path = OUT / "delivery" / f"Crime-Kickers-{n:02d}-{IDS[n]}-{LANG}.m4a"
+    path = delivery(n)
     audio = probe(path)
     assert audio["codec_name"] == "aac" and audio["channels"] == 2
     assert audio["tags"]["language"] == CODE and int(audio["sample_rate"]) == 48000
@@ -65,5 +65,5 @@ def check(n):
 
 
 if __name__ == "__main__":
-    for n in map(int, sys.argv[1:]) if sys.argv[1:] else range(1, len(TOTAL)):
+    for n in map(int, sys.argv[1:]) if sys.argv[1:] else pending():
         check(n)
