@@ -330,6 +330,11 @@ if k in ("boot", "upwind", "swarm", "defend", "gaps", "gust"):
 def walk(actor, path, f, aim=None):
     a, d, x, yaw = path.at(f)
     if aim is None:
+        if any(actor is child for child, _ in walkers):
+            for side, sign in (("L", 1), ("R", -1)):
+                swing = sign * 0.28 * sin(0.20 * f)
+                a["arm." + side] = (sign * 0.36, swing, -1)
+                a["fore." + side] = (sign * 0.18, swing - 0.24, -1)
         put(actor, f, a, d, x, yaw)
     else:
         pose(actor, f, x, yaw, aim, base=(a, d))
@@ -621,7 +626,7 @@ for f in frames:
             (0.82, 1.2, z),
             {
                 side: (
-                    (0.8 - s * 0.28, 1.163, z + 0.21),
+                    (0.8 - s * 0.28, 1.14, z + 0.21),
                     (0, 0.48, -1),
                     (0, 1, 0.48),
                     0.07,

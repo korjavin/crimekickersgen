@@ -7,6 +7,7 @@ import sys
 import textwrap
 
 import scout_audio
+import seven_audio
 from record import LANG, OUT, lines
 from timeline import TOTAL, delivery, pending, with_opening
 
@@ -15,6 +16,8 @@ SOUNDS = {
     "ru": ("Девочка чихает", "Примм чихает", "Три медленных хлопка"),
 }
 REVEALS = {
+    "seven_father",
+    "seven_frost",
     "scout_scan",
     "scout_alone",
     "scout_free",
@@ -75,6 +78,9 @@ def captions(n):
     if n == 6:
         rows = with_opening(n, rows)
         text.update(lines(5))
+    if n == 7:
+        rows = with_opening(n, rows)
+        text.update(lines(6))
     blocks = []
     for frame, key, length, speed in rows:
         k = key.rstrip("<>")
@@ -102,6 +108,13 @@ def captions(n):
         blocks.extend((a, b, f"[{s}]") for (a, b), s in zip(effects, SOUNDS[LANG]))
     if n == 6:
         blocks.extend(scout_audio.effects(LANG))
+    if n == 7:
+        blocks.extend(seven_audio.effects(LANG))
+    assert delivery(n).is_file()
+    write(n, blocks, delivery(n).with_suffix(".srt"))
+
+
+def write(n, blocks, path):
     blocks.sort()
     result = []
     for i, (start, end, s) in enumerate(blocks):
@@ -128,8 +141,6 @@ def captions(n):
             body = s[:cut] + "\n" + s[cut + 1 :]
         assert body.count("\n") <= 1, body
         result.append(f"{i + 1}\n{stamp(start)} --> {stamp(stop)}\n{body}\n\n")
-    path = delivery(n).with_suffix(".srt")
-    assert path.with_suffix(".m4a").is_file()
     path.write_text("".join(result), encoding="utf-8")
     print(n, len(result))
 

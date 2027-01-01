@@ -1,13 +1,15 @@
 """Reconstruct the approved sound timelines without changing picture or original audio."""
 
 import json
+import os
 import sys
 
 import scout_audio
+import seven_audio
 from record import FILM, HERE, LANG, OUT, lines
 
 sys.path.extend(str(FILM / p) for p in ["scenes", "board", "batch"])
-TOTAL = [0, 16060, 10058, 7119, 6051, 6633, scout_audio.FRAMES]
+TOTAL = [0, 16060, 10058, 7119, 6051, 6633, scout_audio.FRAMES, seven_audio.FRAMES]
 IDS = [
     "",
     "Bwq8cD5vGCU",
@@ -16,6 +18,7 @@ IDS = [
     "AvidRO2Ri9o",
     "BOHRowYiYds",
     "iLCz3Y1ji_g",
+    os.getenv("CK_SEVEN_ID", "local-card"),
 ]
 
 
@@ -132,6 +135,8 @@ def cues(n):
                 shift = 144 if a >= 3378 else 0
                 yield a + 7 + shift, k, b + shift
         assert b + 144 == TOTAL[n]
+    elif n == 7:
+        yield from seven_audio.cues()
     elif n == 6:
         yield from scout_audio.cues()
     else:
@@ -144,6 +149,8 @@ def cues(n):
 
 
 def with_opening(n, rows):
+    if n == 7:
+        return seven_audio.opening() + rows
     if n == 6:
         start = TOTAL[5] - scout_audio.OPENING
         tag = json.loads((OUT / "5-timing.json").read_text())

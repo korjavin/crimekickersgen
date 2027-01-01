@@ -22,6 +22,13 @@ BOARD = FILM / "sound/board"
 
 
 def source(k):
+    if k.startswith("seven_"):
+        name = k.removeprefix("seven_")
+        return (
+            OUT.parent
+            / "film7/board"
+            / ("lift.mp3" if name == "replay" else name + ".mp3")
+        )
     root = (
         FILM / "sound"
         if k.startswith("s12_")

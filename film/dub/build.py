@@ -6,7 +6,9 @@ import sys
 from functools import lru_cache
 
 import numpy as np
+
 import scout_audio
+import seven_audio
 from record import CODE, FILM, OUT, lines
 from timeline import TOTAL, delivery, early, schedule
 
@@ -23,6 +25,8 @@ def audio(path, fx="anull"):
 
 
 def bed(n):
+    if n == 7:
+        return audio(seven_audio.backing()).copy()
     if n == 6:
         backing = audio(scout_audio.backing())
         size = TOTAL[n] * U
@@ -145,6 +149,10 @@ def build(n):
         tag = audio(OUT / "5.wav")
         assert len(tag) == TOTAL[5] * U
         seq[:length] = tag[-length:]
+    if n == 7:
+        first = seven_audio.RECAP_START * U
+        length = seven_audio.OPENING * U
+        seq[:length] = audio(OUT / "6.wav")[first : first + length]
     report = []
     for a, k, t, lo, hi in rows:
         x, speed = voice(k, t, lo, hi)

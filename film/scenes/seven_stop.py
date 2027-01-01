@@ -370,7 +370,7 @@ def retreat(f, t):
             (0, 1, 0),
         )
         put(h, f, a, zero, spot, -2.28)
-        steam(f, t, (-0.84, -0.23, 1.18))
+        steam(f, t, V((-0.84, -0.23, 1.18)))
         shot(cam, f, (-1.95, -2.34 + 0.42 * t, 1.61), (-0.18, -0.97, 1.45), 45)
     else:
         wave = 0 if k == "frost" else ease(t, 0.18, 0.58) * 0.84
