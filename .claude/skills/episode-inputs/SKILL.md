@@ -105,3 +105,7 @@ output, and the console settings (Veo 3.1 standard, 8s, 16:9, 720p, audio OFF). 
 
 The ElevenLabs `/v1/flows` API is Pro-gated (402 on creator), so console-by-hand is the
 current path; `spike/api_video_test.py` is the API version, ready for the upgrade.
+
+## Finished films
+
+If this task continues through final film export or YouTube delivery, run [youtube-release](../youtube-release/SKILL.md) for the final cut and each replacement. Prompt generation alone grants no upload permission.
