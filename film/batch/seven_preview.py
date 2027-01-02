@@ -9,6 +9,8 @@ import covers
 
 points = [
     (0, "Сначала"),
+    (90.6, "Примм"),
+    (93.67, "Пауки"),
     (106.6, "Замерзание"),
     (121.6, "Трамвай"),
     (155.7, "Для друга"),
@@ -21,7 +23,7 @@ def prepare():
     page = (root / "board/seven_review.html").read_text()
     page = page.replace("seven.mp4", "Part-Seven.mp4").replace(
         "Звуковая раскадровка",
-        """Монтаж 3 · 3 мин 15 с
+        """Монтаж 4 · 3 мин 15 с
 <select id="lang"><option value="">English</option><option value="-ru">Русский</option><option value="-de">Deutsch</option></select>""",
     )
     page = page.replace(
@@ -44,7 +46,7 @@ play.onclick=""",
         "Что изменить?",
         "Поставьте отметку времени и напишите правку. Если всё готово, напишите «Одобрено».",
     )
-    (dest / "review3.html").write_text(page)
+    (dest / "review4.html").write_text(page)
     covers.DEST = root.parent / "Covers"
     for lang, caption in [
         ("EN", "DINNER FOR TWO"),

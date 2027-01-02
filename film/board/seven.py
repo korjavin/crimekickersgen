@@ -257,9 +257,9 @@ beat(
 )
 beat(
     "gaps",
-    "P",
+    "PR",
     stop
-    + "Primm crouches pressing a loose advertising board over gap below glass shelter wall to keep out specks.",
+    + "Primm sweeps the spiders from the seam beneath the scout’s head. Wind carries them away.",
     3,
 )
 beat(

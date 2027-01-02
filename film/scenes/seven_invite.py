@@ -157,7 +157,7 @@ ids = {
     "gust": "WR",
     "swarm": "",
     "defend": "W",
-    "gaps": "P",
+    "gaps": "PR",
 }[k]
 actors = {
     i: {"W": windman, "F": phoboman, "R": rtv02, "M": tiebi, "P": primm}[i].build()
@@ -263,27 +263,13 @@ if k in ("boot", "lid", "gust"):
 
             legs.append(group("leg", leg, (j * 0.003, 0, 0.014), parent=bug))
 if k == "gaps":
-    # Metal shutter captive in the shelter uprights, with a continuous pull bar.
-    for x in (0.028, 1.612):
-        box(x, 1.22, 0.69, 0.062, 0.09, 1.38, "#a13434")
-        box(x, 1.168, 0.69, 0.022, 0.019, 1.38, "#ff8561")
-    box(0.82, 1.22, 1.32, 1.67, 0.128, 0.09, "#a13434")
+    import seven_parts
 
-    def shutter():
-        box(0, 0, 0, 1.54, 0.054, 0.746, "#677f9c")
-        for i in range(-3, 4):
-            box(0, -0.032, i * 0.103, 1.53, 0.026, 0.087, "#a1c2dc")
-        for z in (-0.342, 0.342):
-            box(0, -0.032, z, 1.54, 0.044, 0.058, "#a13434")
-        for x in (-0.56, 0.56):
-            box(x, -0.065, 0.21, 0.04, 0.09, 0.072, ink)
-        rod((-0.57, -0.093, 0.21), (0.57, -0.093, 0.21), 0.025, "#d94b32")
-
-    panel = group("exit.shutter", shutter)
+    mites = [seven_parts.spider(0.103 + 0.008 * (i % 2)) for i in range(5)]
 
 # Flecks travel in independently moving sheets, with lanes around the pedestrians.
 cloud = []
-if k in ("boot", "upwind", "swarm", "defend", "gaps", "gust"):
+if k in ("boot", "upwind", "swarm", "defend", "gust"):
     for layer in range(8):
         geo = []
         for _ in range(105):
@@ -292,8 +278,6 @@ if k in ("boot", "upwind", "swarm", "defend", "gaps", "gust"):
             z = rng.uniform(0.016, 0.064)
             if k == "swarm":
                 x, y = rng.uniform(-1.59, 1.59), rng.uniform(-1.1, 3.4)
-            if k == "gaps":
-                x, y = rng.uniform(-2, 2), rng.uniform(1.48, 5)
             if k == "boot":
                 y = rng.uniform(0.25, 1.2)
             if k == "gust":
@@ -631,39 +615,52 @@ for f in frames:
         searcher.pose(hunter, f, 1.21 * u, 0.47 * ease(u, 0.28, 0.96))
         view((0.61, -9.6 + 0.68 * u, 1.23), (0, -1, 0.95), 41)
     if k == "gaps":
+        # The vulnerable opening is the joint under the scout's collar.
         p = actors["P"]
-        drop = ease(f, 5, 47)
-        z = 0.947 - 0.568 * drop
-        key(panel, f, location=(0.82, 1.21, z))
-        d = V((0, 0.042, -0.13 - 0.32 * drop))
-        a = motion.idle(p, f, f / 24)
-        a.update(motion.planted(p, d, apart=0.08))
-        a["chest"] = X(0.36 + 0.41 * drop)
+        windup = ease(f, 3, 24)
+        sweep = ease(f, 24, 41)
+        release = ease(f, 43, 69)
+        x = 0.58 + 0.55 * windup + 0.12 * sweep - 0.49 * release
+        z = 1.28 + 0.66 * windup - 0.61 * sweep - 0.24 * release
+        palm = (x, -0.46 - 0.17 * release, z)
         pose(
             p,
             f,
-            (0.79, 0.73, 0),
-            pi,
-            (0.82, 1.2, z),
-            {
-                side: (
-                    (0.8 - s * 0.28, 1.117, z + 0.21),
-                    (0, 0.48, -1),
-                    (0, 1, 0.48),
-                    0.07,
-                )
-                for side, s in [("L", 1), ("R", -1)]
-            },
-            base=(a, d),
+            (0.46, -0.71, 0),
+            1.07,
+            (1.04, -0.32, 1.77),
+            {"L": (palm, (1, 0, 0.14 - 0.37 * sweep), (0, 1, 0), 0.025)},
+            size=1.09,
+            lean=0.13,
         )
-        view((-2.31, -2.29 + 0.54 * u, 0.86), (0.76, 1.04, 0.71), 46)
+        for i, bug in enumerate(mites):
+            dx = (i - 2) * 0.048
+            hit = [31, 32, 30, 33, 32][i]
+            up = min(f, hit) / hit
+            fly = max(0, (f - hit) / 24)
+            y = -((0.39**2 - dx**2) ** 0.5) - 0.015
+            pos = (
+                1.04 + dx + (1.62 + 0.23 * i) * fly**1.45,
+                y - (0.32 + 0.17 * (i % 3)) * fly,
+                1.52 + 0.22 * up + 0.046 * sin(4 * i) - 1.8 * fly + 2.35 * fly**2,
+            )
+            key(
+                bug,
+                f,
+                location=pos,
+                rotation_euler=(-pi / 2 + fly * (9 + i), fly * 12, dx * 2),
+            )
+            seven_parts.crawl(bug, f, 0.23 * f + i)
+        view(
+            (0.68, -2.61 + 0.28 * u, 1.8),
+            (0.76 + 0.17 * sweep, -0.24, 1.70 - 0.095 * sweep),
+            46,
+        )
     for i, o in enumerate(cloud):
         shift = 1 + 0.09 * i
         x, y = 0, 0
         if k == "swarm":
             y = -3.87 * u * shift
-        elif k == "gaps":
-            y = -0.85 * ease(u, 0, 0.56) if i < 2 else -0.19 * u
         elif k == "gust":
             x = 5.56 * ease(f, 9, 38) * shift
         elif k == "defend":
