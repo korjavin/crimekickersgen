@@ -41,6 +41,7 @@ cuts = {
 }
 stop = cuts[150] - 1
 sc = kit.stage(bg="#172f45")
+sc.render.dither_intensity = 0
 sc.eevee.taa_render_samples = 4
 if half:
     sc.render.resolution_percentage = 50
@@ -902,7 +903,7 @@ for row, actor, beat in [
 ]:
     motion.speak(
         actor.face,
-        json.loads((base / "board" / f"line{row}.json").read_text())["letters"],
+        json.loads((base / "v4/en" / f"line{row}.json").read_text())["letters"],
         cuts[beat] + 3,
     )
 jumps(cam, cam.data)

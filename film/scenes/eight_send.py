@@ -102,37 +102,66 @@ def schematic():
     box(0, 0, 0, 0.58, 0.051, 0.451, brass, 0.005)
     box(0, -0.031, 0, 0.55, 0.027, 0.41, dark)
     box(0, -0.049, 0, 0.519, 0.019, 0.381, "*#153f56")
-    for x in (-0.193, 0.193):
-        for i in range(11):
-            box(x, -0.061, 0.014 * i - 0.07, 0.035, 0.002, 0.003, "*#29839b")
-    for i, r in enumerate((0.129, 0.119, 0.101)):
-        ball((0, -0.061 - 0.007 * i, 0.03), (r, 0.005, r), (dark, gold, brass)[i])
+    # Match the antenna, four signal bars and knob of the physical console.
+    cyan, amber = "*#79fbff", "*#ffce42"
+    box(-0.151, -0.064, -0.027, 0.149, 0.007, 0.102, cyan)
+    box(-0.151, -0.069, -0.027, 0.133, 0.005, 0.086, dark)
+    box(-0.205, -0.065, 0.070, 0.009, 0.006, 0.097, cyan)
+    ball((-0.205, -0.067, 0.119), (0.015, 0.005, 0.015), cyan)
+    for i in range(4):
+        box(-0.199 + i * 0.013, -0.075, -0.028, 0.007, 0.005, 0.028 + i * 0.009, cyan)
+    ball((-0.121, -0.074, -0.028), (0.031, 0.004, 0.031), amber)
+    ball((-0.121, -0.079, -0.028), (0.021, 0.004, 0.021), dark)
+    box(-0.121, -0.084, -0.014, 0.006, 0.004, 0.019, amber)
     kit.slab(
-        "gravity",
+        "radio link",
         [
-            (0, -0.049),
-            (0.052, 0.006),
-            (0.017, 0.006),
-            (0.017, 0.101),
-            (-0.017, 0.101),
-            (-0.017, 0.006),
-            (-0.052, 0.006),
+            (-0.055, -0.014),
+            (0.009, -0.014),
+            (0.009, -0.042),
+            (0.059, 0),
+            (0.009, 0.042),
+            (0.009, 0.014),
+            (-0.055, 0.014),
         ],
-        (-0.091, -0.084),
-        lab.mat("*#ffeb51"),
-        0.001,
+        (-0.078, -0.072),
+        lab.mat(amber),
+        0,
     )
-    box(0, -0.068, -0.134, 0.239, 0.014, 0.042, "*#bf292f")
-    curve = bpy.data.curves.new("logo", "FONT")
-    curve.body = "GASTRODEFENSE"
-    curve.align_x = "CENTER"
-    curve.align_y = "CENTER"
-    curve.size = 0.023
-    logo = bpy.data.objects.new("label", curve)
-    bpy.context.collection.objects.link(logo)
-    logo.location = (0, -0.079, -0.134)
-    logo.rotation_euler.x = halfturn
-    curve.materials.append(lab.mat("*#ffffff"))
+    box(0.166, -0.066, -0.106, 0.084, 0.006, 0.025, cyan)
+    box(0.166, -0.066, -0.136, 0.067, 0.006, 0.019, cyan)
+
+
+def hand_icon():
+    # The pivot is the wrist, 8 cm below the horizontal centre of the display.
+    white = "*#e0fdff"
+    kit.slab(
+        "receiver palm",
+        [(-0.038, 0), (0.038, 0), (0.057, 0.079), (-0.055, 0.079)],
+        (-0.007, -0.002),
+        lab.mat(white),
+        0,
+    )
+    for i, height in enumerate((0.074, 0.095, 0.086, 0.055)):
+        x = -0.041 + 0.028 * i
+        box(x, -0.004, 0.089 + height * 0.25, 0.021, 0.005, height * 0.5, white)
+        box(x, -0.004, 0.095 + height * 0.75, 0.021, 0.005, height * 0.5, white)
+        ball((x, -0.004, 0.095 + height), (0.0105, 0.003, 0.01), white)
+    kit.slab(
+        "receiver thumb",
+        [
+            (-0.039, 0.014),
+            (-0.081, 0.065),
+            (-0.081, 0.089),
+            (-0.054, 0.078),
+            (-0.037, 0.054),
+        ],
+        (-0.008, -0.002),
+        lab.mat(white),
+        0,
+    )
+    ball((0, -0.011, 0.043), (0.022, 0.003, 0.022), dark)
+    ball((0, -0.016, 0.043), (0.014, 0.003, 0.014), "*#ffce42")
 
 
 def trolley():
@@ -168,6 +197,7 @@ def send():
     stand = group("controls", console)
     wheel = group("dial", knob)
     screen = group("screen", schematic)
+    palm = group("receiver hand", hand_icon, (0.166, -0.071, -0.084), parent=screen)
     crate, _ = eight_crate.build(turn=1.032)
     group("trolley", trolley, parent=crate)
     # The body stays frozen, only the left wrist responds.
@@ -176,6 +206,7 @@ def send():
         remove = ease(f, 47, 70)
         drive = ease(f, 83, 103) - 0.62 * ease(f, 108, 124)
         second = ease(f, 137, 156)
+        key(palm, f, rotation_euler=(0, -0.24 * second, 0))
         load = f >= 173
         loc = V((1.928, -0.21, 0)) if not load else V(away)
         b = dict(bot.hang)
@@ -252,7 +283,7 @@ def send():
             if f <= 124:
                 shot(cam, f, (2.617, -2.19, 1.951), (2.815, -0.731, 1.374), 46)
             else:
-                shot(cam, f, (2.976, -1.899, 1.844), (3.511, -0.507, 1.739), 51)
+                shot(cam, f, (2.976, -1.899, 1.844), (3.553, -0.507, 1.739), 46)
         else:
             spot = (1.38, -0.183, 0.008)
             yaw = 1.017
@@ -266,10 +297,12 @@ def send():
 
 
 def dialogue(hero, n, start):
-    clip = "revisions/why8" if n == 95 else f"board/line{n}"
-    letters = json.loads((root.parent / f"out/film8/{clip}.json").read_text())[
-        "letters"
-    ]
+    stem = "why8" if n == 95 else f"line{n}"
+    folder = root.parent / "out/film8"
+    source = folder / "v4/en" / f"{stem}.json"
+    if want and not source.exists():
+        source = folder / ("revisions" if n == 95 else "board") / f"{stem}.json"
+    letters = json.loads(source.read_text())["letters"]
     hero.face.set(start + 2, a=0, e=0, o=0)
     motion.speak(hero.face, letters, start + 3)
 

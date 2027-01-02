@@ -74,7 +74,15 @@ def build(role="slim"):
     def cloth(name, col, shade):
         return kit.toon(role + "." + name, hexc(col), hexc(shade))
 
-    shirt = cloth("knit", "#333345", "#17172a")
+    shirt = cloth("knit", "#38384d", "#19192c")
+    stripe = cloth("stripe", "#978b82" if big else "#aaa4a1", "#625864")
+
+    def striped(obj, bands):
+        obj.data.materials.append(stripe)
+        for poly in obj.data.polygons:
+            if any(lo < poly.center.z < hi for lo, hi in bands):
+                poly.material_index = 1
+
     rib = cloth("rib", "#48485d", "#252538")
     pant = cloth("denim", "#3d485c", "#202638")
     boot = cloth("boot", "#423438", "#281f2a")
@@ -116,6 +124,7 @@ def build(role="slim"):
         shirt,
         ["hips", "spine", "chest"],
     )
+    striped(chest, [(hip + 0.09 + i * 0.106, hip + 0.13 + i * 0.106) for i in range(4)])
     put(
         "hem",
         trunk(
@@ -269,7 +278,7 @@ def build(role="slim"):
             return Vector(el).lerp(Vector(wr), t)
 
         r = 0.107 if big else 0.065
-        put(
+        sleeve = put(
             "sleeve",
             kit.tube(
                 [
@@ -281,6 +290,10 @@ def build(role="slim"):
             ),
             shirt,
             ["arm." + k, "fore." + k],
+        )
+        striped(
+            sleeve,
+            [(el[2] - 0.125 + i * 0.113, el[2] - 0.082 + i * 0.113) for i in range(3)],
         )
         put(
             "cuff",
@@ -353,6 +366,73 @@ def build(role="slim"):
         )
         h.skin(obj, ["head"])
 
+    # The mask wraps around the skull. The bridge follows the nose under the eyes.
+    put(
+        "mask",
+        rings(
+            [
+                (-0.028, 0.142, -0.142, 0.158),
+                (-0.012, 0.145, -0.150, 0.161),
+                (0.032, 0.145, -0.149, 0.159),
+                (0.045, 0.144, -0.142, 0.158),
+            ]
+        ),
+        dark,
+        weight=0.001,
+    )
+    for s, k in SIDES:
+        mark(
+            "mask" + k,
+            "#15131f",
+            5,
+            rest=[
+                (0, 0.026),
+                (0.018 * s, 0.041),
+                (0.083 * s, 0.055),
+                (0.134 * s, 0.045),
+                (0.129 * s, -0.013),
+                (0.085 * s, -0.044),
+                (0.044 * s, -0.048),
+                (0.016 * s, -0.031),
+                (0, -0.018),
+            ],
+        )
+        mark(
+            "mask.trim" + k, "#4b465a", 6, rest=kit.oval(0.056 * s, 0.001, 0.044, 0.036)
+        )
+        mark(
+            "mask.edge" + k, "#181626", 7, rest=kit.oval(0.056 * s, 0.001, 0.041, 0.034)
+        )
+        mark("cheek" + k, "#ea8252", 1, rest=kit.oval(0.091 * s, -0.056, 0.029, 0.012))
+        mark(
+            "dimple" + k,
+            "#a64b34",
+            2,
+            rest=kit.stroke(
+                [(0.083 * s, -0.073), (0.093 * s, -0.077), (0.096 * s, -0.089)], 0.003
+            ),
+        )
+        mark(
+            "crease" + k,
+            "#c66a45",
+            2,
+            rest=kit.stroke(
+                [(0.037 * s, -0.112), (0.025 * s, -0.121), (0.007 * s, -0.123)], 0.0025
+            ),
+        )
+        ell("knot", (s * 0.142, 0.082, 0.004), (0.015, 0.021, 0.022), dark)
+    for i in range(2):
+        put(
+            "ties",
+            kit.tube(
+                [
+                    (*p(-0.135, 0.079, 0.003), 0.011, 0.016),
+                    (*p(-0.156, 0.136 + i * 0.024, -0.027 + i * 0.021), 0.012, 0.017),
+                    (*p(-0.175, 0.181 + i * 0.037, -0.102 + i * 0.071), 0.005, 0.014),
+                ]
+            ),
+            dark,
+        )
     ell("nape", (0, 0.108, 0.009), (0.123, 0.057, 0.089), dark, weight=0)
     for s, k in SIDES:
         ell("ear", (s * 0.146, 0, -0.024), (0.033, 0.021, 0.047), skin)
@@ -372,10 +452,11 @@ def build(role="slim"):
                 weight=0,
             )
         for nm, color, layer, r, d in [
-            ("rim", "#23162a", 1, 0.034, 0.037),
-            ("white", "#fff2d5", 2, 0.031, 0.034),
-            ("iris", "#24182a", 3, 0.014, 0.021),
-            ("spark", "#ffffff", 4, 0.005, 0.006),
+            ("rim", "#e7a26f", 8, 0.036, 0.029),
+            ("white", "#fff2d5", 9, 0.033, 0.026),
+            ("iris", "#693827" if big else "#296467", 10, 0.018, 0.022),
+            ("pupil", "#171224", 11, 0.011, 0.016),
+            ("spark", "#ffffff", 12, 0.005, 0.006),
         ]:
             cx = s * 0.054 + (0.004 if nm == "spark" else 0)
 
@@ -389,20 +470,20 @@ def build(role="slim"):
                 rest=eye(),
                 blink=eye(scale=0.03),
                 scared=eye(scale=1.16),
-                left=eye(0.009 if layer > 2 else 0),
-                right=eye(-0.009 if layer > 2 else 0),
+                left=eye(0.009 if layer > 9 else 0),
+                right=eye(-0.009 if layer > 9 else 0),
             )
 
         def brow(a, b, c, sg=s):
             return kit.stroke(
-                [(sg * 0.022, a), (sg * 0.062, b), (sg * 0.103, c)], 0.013
+                [(sg * 0.022, a), (sg * 0.062, b), (sg * 0.103, c)], 0.016
             )
 
         mark(
             "brow" + k,
-            "#231626",
-            2,
-            rest=brow(0.039, 0.054, 0.047),
+            "#2c1f23",
+            13,
+            rest=brow(0.027, 0.051, 0.056),
             up=brow(0.055, 0.067, 0.055),
             down=brow(0.033, 0.044, 0.048),
             scared=brow(0.058, 0.052, 0.04),
@@ -419,7 +500,7 @@ def build(role="slim"):
     ell(
         "nose",
         (0, -0.16, -0.032),
-        (0.047 if big else 0.039, 0.042, 0.032),
+        (0.047 if big else 0.039, 0.047, 0.030),
         cloth("nose", "#fc905b", "#c7663f"),
     )
     for s, k in SIDES:
@@ -430,6 +511,13 @@ def build(role="slim"):
             dark,
             weight=0,
         )
+    ell(
+        "highlight",
+        (-0.013, -0.203, -0.023),
+        (0.012, 0.003, 0.005),
+        cloth("shine", "#ffcf94", "#f79458"),
+        weight=0,
+    )
     # A grin and a pout distinguish the pair even behind opaque lenses.
     for nm, col, layer, mul in [
         ("mouth", "#3d1623", 2, 1),
@@ -438,7 +526,7 @@ def build(role="slim"):
 
         def lips(w, h, curve, teeth=nm == "teeth", factor=mul):
             if teeth:
-                h *= 0.28
+                h *= 0.50
             return [
                 (
                     w * factor * math.cos(a),
@@ -536,6 +624,10 @@ def build(role="slim"):
             "stud", (s * 0.112, -0.176, 0.024), (0.005, 0.003, 0.005), gold, "shades", 0
         )
     ell("bridge", (0, -0.171, 0.019), (0.03, 0.008, 0.009), dark, "shades", 0)
+    if not big:
+        for obj in h.rig.children:
+            if obj.type == "MESH" and obj.vertex_groups.get("shades"):
+                obj.hide_render = True
     for o, w in ink:
         kit.ink_outline(o, w)
     return h

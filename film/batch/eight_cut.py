@@ -239,7 +239,9 @@ def assemble(start=1, end=7527, title="eight-3d"):
             )
             p = video(name, src, n)
         else:
-            folder = base / "render" / {"operator": "signal", "trip": "journey"}.get(k, k)
+            folder = (
+                base / "render" / {"operator": "signal", "trip": "journey"}.get(k, k)
+            )
             if f < 903:
                 folder = (
                     base
@@ -259,7 +261,10 @@ def assemble(start=1, end=7527, title="eight-3d"):
             if k == "revenge":
                 folder = base / "render/rise"
                 name = f"rise-{first}"
-            if k == "birthday" and (base / "render/button/f_0190.png").is_file():
+            if k == "birthday" and any(
+                (base / "render/button" / f).is_file()
+                for f in ("f_0190.png", "frames-rgba.mkv")
+            ):
                 files.append(pack("button", base / "render/button", 190))
                 first, n, name = 191, n - 190, "party"
             p = pack(name, folder, n, first)

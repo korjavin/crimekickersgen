@@ -22,12 +22,14 @@ from heroes import roti, rtv02
 from scene import ease, jumps, key, render, shot
 from sets import eight_crate
 from sets import eight_lab as lab
+from sets.home import group
 
 LENGTH = {"arrival": 212, "rug": 249, "resign": 175}
 out, part, half, want = parse(sys.argv, tuple(LENGTH))
 stop = LENGTH[part]
 Path(out).mkdir(parents=True, exist_ok=True)
 sc = kit.stage(bg="#172f45")
+sc.render.dither_intensity = 0
 sc.eevee.taa_render_samples = 4
 if half:
     sc.render.resolution_percentage = 50
@@ -47,9 +49,11 @@ frames = list(span(want, stop))
 
 
 def speak(n, at):
-    letters = json.loads((root.parent / f"out/film8/board/line{n}.json").read_text())[
-        "letters"
-    ]
+    folder = root.parent / "out/film8"
+    source = folder / f"v4/en/line{n}.json"
+    if want and not source.exists():
+        source = folder / f"board/line{n}.json"
+    letters = json.loads(source.read_text())["letters"]
     h.face.set(at + 2, a=0, e=0, o=0)
     motion.speak(h.face, letters, at + 3)
 
@@ -128,82 +132,110 @@ def arrival():
     motion.blink(h.face, 113)
 
 
-def diamond(d):
-    c = sum((v.co for v in d.data.vertices), V()) / len(d.data.vertices)
-    d.rotation_euler.z = math.pi / 4
-    d.location = c - d.rotation_euler.to_matrix() @ c
+def timepiece():
+    """The gift from the brass safe, seen from the dial side.
+    The local origin is the centre of its suspension ring."""
+    metal = "#f4ae3f"
+    z = -0.106
+    lab.ball((0, 0, z), (0.088, 0.017, 0.088), metal, 0.003)
+    lab.mesh(rtv02.torus((0, 0, 0), 0.017, 0.005, (0, 1, 0)), metal)
+    lab.disc(0, 0, z + 0.079, 0.012, 0.014, metal)
+    lab.mesh(rtv02.torus((0, -0.015, z), 0.079, 0.006, (0, 1, 0)), "#fff2a1")
+    lab.ball((0, -0.016, z), (0.074, 0.006, 0.074), "*#ffedac")
+
+    def stroke(angle, start, end, width, colour=lab.DARK):
+        v = V((math.sin(angle), 0, math.cos(angle)))
+        mid = V((0, -0.025, z))
+        lab.mesh(
+            kit.tube(
+                [(*(mid + v * d), width, width) for d in (start, end)], wide=(0, 1, 0)
+            ),
+            colour,
+        )
+
+    for i in range(12):
+        stroke(
+            i * math.tau / 12,
+            0.051 if i % 3 == 0 else 0.058,
+            0.066,
+            0.0029 if i % 3 == 0 else 0.002,
+        )
+    stroke(10.17 * math.tau / 12, 0, 0.043, 0.005)
+    stroke(2 * math.tau / 12, 0, 0.054, 0.003)
+    lab.ball((0, -0.03, z), (0.007, 0.005, 0.007), metal)
 
 
 def rug():
+    """Keep the original cut identifier for the birthday joke."""
     pieces["e2"].location = lab.square("e4")
     pieces["g8"].location = lab.square("f6")
-    # Ceiling rug mirrors the floor medallion. The lamp hangs clear of its centre.
-    lab.box(0, 0, 3.535, 10, 8, 0.068, lab.TEAL)
-    for i, c in enumerate((lab.GOLD, "#851538", lab.BRASS, "#4e1931")):
-        lab.box(
-            -0.68, -0.58, 3.49 - 0.008 * i, 2.07 - 0.131 * i, 1.58 - 0.131 * i, 0.012, c
-        )
-    for i in range(-4, 5):
-        d = lab.box(-0.68 + i * 0.173, -0.58, 3.455, 0.118, 0.118, 0.01, lab.GOLD)
-        diamond(d)
-        for sign in (-1, 1):
-            d = lab.box(
-                -0.68 + i * 0.173,
-                -0.58 + sign * 0.316,
-                3.455,
-                0.09,
-                0.09,
-                0.01,
-                lab.BRASS,
-            )
-            diamond(d)
-    for side in (-1, 1):
-        for j in range(-8, 9):
-            lab.box(
-                -0.68 + side * 1.065,
-                -0.58 + j * 0.087,
-                3.473,
-                0.094,
-                0.035,
-                0.025,
-                lab.GOLD,
-            )
+    watch = group("birthday.gift", timepiece)
     speak(47, 1)
     speak(49, 99)
     for f in frames:
-        point = ease(f, 4, 36) - ease(f, 92, 118)
+        lift = ease(f, 74, 100) - ease(f, 161, 201)
+        tease = ease(f, 10, 42) - ease(f, 65, 84)
+        glance = ease(f, 93, 106) - ease(f, 115, 131)
+        beat = ease(f, 127, 148) - ease(f, 153, 176)
         laugh = ease(f, 173, 187) - ease(f, 213, 236)
         grin = ease(f, 211, 242)
         a, r = lab.seat_pose(h, f)
-        a["head"] = X(-0.058 - 0.56 * point - 0.032 * math.sin(f * 0.19)) @ Yt(
-            0.124 * grin
+        a["head"] = (
+            Zt(0.38 * glance - 0.08 * tease)
+            @ X(-0.058 + 0.24 * glance + 0.103 * beat - 0.03 * math.sin(f * 0.19))
+            @ Yt(0.124 * grin + 0.117 * tease)
         )
-        a["chest"] = X(0.066 - 0.16 * point)
-        hands.shape(h, "L", point=point, open=0.69 * (1 - point))
-        b = dict(a)
-        b["arm.L"] = (0.55, -0.89, -0.25)
-        b["fore.L"] = (0.055, -0.05, 1)
-        b = motion.wrist(h, b, "L", (0.05, 0.13, 1), (-1, 0.24, 0))
-        a = motion.mix(h, (a, r), (b, r), point)[0]
-        put(h, f, a, r, white, halfturn)
-        h.face.set(f, up=0.51 * point, scared=0.54 * (ease(f, 176, 207) - grin))
-        soften(f, 0.46 * (1 - point))
+        a["chest"] = X(0.066 + 0.105 * tease + 0.088 * beat)
+        hands.shape(h, "L", point=1)
+        # Keep the watch suspended on his index finger throughout the lift.
+        target = V((0.213, -0.561, 1.432 + 0.037 * beat))
+        b = motion.touch(
+            h,
+            f,
+            a,
+            r,
+            "L",
+            target,
+            point_way=(-0.47, -0.9, 0.172),
+            palm=(-0.82, 0.38, 0),
+            pole=(1, 0.45, -1),
+        )
+        a = motion.mix(h, (a, r), (b, r), lift)[0]
+        m, w = put(h, f, a, r, white, halfturn)
+        loop = w @ m["index1.L"].translation
+        swing = 0.14 * math.sin((f - 93) * 0.245) * math.exp(-max(f - 101, 0) * 0.023)
+        key(watch, f, location=loop, rotation_euler=(0, swing, 0.653))
+        h.face.set(
+            f,
+            left=0.42 * glance,
+            down=0.31 * glance,
+            scared=0.54 * (ease(f, 176, 207) - grin),
+        )
+        soften(f, 0.32 + 0.18 * tease + 0.23 * grin)
         a, r = lab.seat_pose(bot, f, True)
-        a["head"] = X(0.074 - 0.57 * point - laugh * (0.37 + 0.08 * math.sin(f * 0.6)))
+        a["head"] = (
+            Zt(0.17 * glance)
+            @ X(0.074 + 0.118 * glance - laugh * (0.37 + 0.08 * math.sin(f * 0.6)))
+            @ Yt(0.161 * (ease(f, 70, 83) - ease(f, 99, 111)))
+        )
         a["chest"] = X(0.035 - laugh * (0.21 + 0.068 * math.sin(f * 0.6)))
         put(bot, f, a, r, black, -halfturn)
-        if f < 40:
-            shot(cam, f, (0.38, -2.14, 1.468), (-0.50, 0, 1.392), 48)
-        elif f < 73:
-            shot(cam, f, (-0.68, -1.34, 0.82), (-0.68, -0.58, 3.50), 22)
+        if f < 73:
+            t = ease(f, 8, 68)
+            shot(
+                cam, f, (0.447, -1.69 + 0.22 * t, 1.479), (-0.593, 0, 1.409), 51 + 4 * t
+            )
         elif f < 99:
             reply(f)
+        elif f < 125:
+            shot(cam, f, (0.33, -0.49, 1.514), (-0.203, 0.226, 1.31), 60)
         elif f < 178:
-            close(f)
+            shot(cam, f, (0.265, -1.719, 1.461), (-0.416, 0.039, 1.385), 52)
         elif f < 214:
             reply(f)
         else:
             close(f)
+    motion.blink(h.face, 54)
     motion.blink(h.face, 127)
     motion.blink(h.face, 221)
 

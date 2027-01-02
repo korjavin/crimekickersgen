@@ -432,7 +432,7 @@ for start, end, name in beats:
     if name != "line33":
         motion.speak(
             h.face,
-            json.loads((base / "board" / f"{name}.json").read_text())["letters"],
+            json.loads((base / "v4/en" / f"{name}.json").read_text())["letters"],
             start + 3,
         )
 jumps(cam, cam.data)

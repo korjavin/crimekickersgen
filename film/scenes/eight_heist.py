@@ -28,6 +28,7 @@ from sets.eight_lab import ball, box, mesh
 from sets.home import group
 
 lengths = {
+    "breakin": 72,
     "hands": 40,
     "flash": 16,
     "find": 65,
@@ -50,7 +51,23 @@ sc.eevee.taa_render_samples = 4
 kit.sun((0.45, 0.62, -0.76), 3)
 cam = kit.camera((0, -4, 1), (0, 0, 1))
 cam.data.clip_start = 0.005
+sc.render.dither_intensity = 0
 eight_shop.build()
+door, latch = eight_shop.street_door()
+door.rotation_euler.z = -1.63
+latch.location = (2.65, -1.62, 0.066)
+audio = root.parent / "out/film8/v4/en"
+
+
+def speech(name):
+    path = audio / (name + ".json")
+    if not path.exists():
+        path = root.parent / "out/film8/board" / (name + ".json")
+    return json.loads(path.read_text())["letters"] if path.exists() else []
+
+
+voice = speech(k)
+
 gold = "#f4ae3f"
 dark = "#392334"
 brass = "#a35728"
@@ -423,7 +440,13 @@ def camera(f, t, case, spot, lip):
     elif k == "glasses":
         shot(cam, f, (-0.61, -0.87, 1.57), (0.72, 0, 1.53), 63)
     elif k == "door":
-        shot(cam, f, (0, -3.63, 1.18), (-0.22, 0.7, 1.00), 36 - 3 * t)
+        if f < 11 or f > 42:
+            shot(cam, f, (0, -3.63, 1.18), (-0.22, 0.7, 1), 36 - 3 * t)
+        else:
+            center = 0.34 + 1.66 * (1 - ease(t, 0, 1))
+            shot(
+                cam, f, (0.19, center - 1.855, 1.44), (0.04, center, 1.421), 46 + 6 * t
+            )
     elif k == "boss":
         shot(cam, f, (-0.33, -0.66, 0.14), (0, 0, 0.094), 64)
     elif k in ("duck", "hit"):
@@ -438,20 +461,124 @@ def camera(f, t, case, spot, lip):
         shot(cam, f, (-2.3, -3.6, 1.33), (1.63 + 0.9 * t, -1, 1.01), 27 + 7 * t)
 
 
+def bar():
+    mesh(
+        kit.tube(
+            [
+                (0, 0, -0.23, 0.019, 0.019),
+                (0, 0, 0.24, 0.019, 0.019),
+                (0, -0.025, 0.35, 0.021, 0.022),
+                (0, -0.112, 0.353, 0.021, 0.021),
+                (0, -0.162, 0.289, 0.019, 0.012),
+            ]
+        ),
+        "#d62f24",
+        0.002,
+    )
+    mesh(
+        kit.tube([(0, -0.15, 0.307, 0.022, 0.015), (0, -0.202, 0.234, 0.029, 0.006)]),
+        "#d0ddee",
+        0.002,
+    )
+    for z in (-0.237, 0.21):
+        ball((0, 0, z), (0.024, 0.024, 0.021), "#fbb03f", 0.002)
+
+
+if k == "breakin":
+    crowbar = things.make("crowbar", bar)
+    things.give(big, crowbar, "L", "fist")
+    charge = [
+        Stroll(
+            h, (x, y, 0), (-4, y, 0), start, speed=0.62, move=RUN, t0=0.32, stop=False
+        )
+        for h, x, y, start in [(big, 4.12, -1.35, 19), (slim, 4.51, -0.60, 23)]
+    ]
+
+
+else:
+    discarded = things.make("abandoned bar", bar)
+    discarded.location = (1.68, -0.54, 0.036)
+    discarded.rotation_euler = (0, math.pi / 2, 0.29)
+
+
+def breakin(f):
+    kick = ease(f, 9, 25)
+    key(
+        door,
+        f,
+        rotation_euler=(
+            0,
+            0,
+            -1.63 * kick
+            - 0.13 * math.sin(math.pi * ease(f, 25, 34))
+            + 0.008 * ease(f, 1, 7),
+        ),
+    )
+    fall = ease(f, 9, 26)
+    key(
+        latch,
+        f,
+        location=(
+            3.38 - 0.73 * fall,
+            -1.82 + 0.2 * fall,
+            1.285 + 0.22 * math.sin(math.pi * fall) - 1.219 * fall,
+        ),
+        rotation_euler=(0, fall * 6.28, fall * 4),
+    )
+    for h, move in zip((big, slim), charge):
+        a, r, spot, turn = move.at(f)
+        a["head"] = Zt((0.18 if h == big else -0.24) * math.sin(0.114 * f)) @ X(0.06)
+        if h == big:
+            front = spot.x
+            pry = ease(f, 1, 10) - ease(f, 17, 31)
+            a["arm.L"] = (0.22, -1, -0.88 * pry)
+            a["fore.L"] = (0.34 * ease(f, 36, 54), -1, 0.06 - 0.54 * pry)
+            a = motion.wrist(
+                h,
+                a,
+                "L",
+                (-0.79 * ease(f, 17, 37), -1, 0.16 - 1.10 * pry),
+                (-1, 0.04, 0.05),
+            )
+        else:
+            a = aim(h, a, f, r, 0.09, 0.38)
+        m, w = put(h, f, a, r, spot, turn)
+        if h == slim:
+            outer = w @ m["chest"] @ h.rest["chest"].inverted()
+            key(
+                pocket,
+                f,
+                location=outer @ (h.pocket + V((0, -0.041, 0))),
+                rotation_euler=outer.to_euler(),
+            )
+    placed(vault_obj, f, (0, 0, 0))
+    fire(f, V((0, 0, 0)), (1, 0, 0))
+    if f <= 12:
+        shot(cam, f, (1.95, -0.79, 1.2), (3.4, -1.546, 1.26), 41)
+    else:
+        u = ease(f, 31, 72)
+        shot(
+            cam,
+            f,
+            (front - 3.49 + u, -1.37, 0.885 + 0.46 * u),
+            (front, -1.002, 1.105 + 0.35 * u),
+            34 + 9 * u,
+        )
+
+
 frames = list(span(want, stop))
 for f in frames:
     t = (f - 1) / (stop - 1)
-    master(k, f, t)
+    if k == "breakin":
+        breakin(f)
+        continue
+    master(k, f, t, voice)
     m, w, outer, lip = shooter(f, t)
     case, spot = passengers(f, t, m, w, outer, lip)
     camera(f, t, case, spot, lip)
 
-audio = root.parent / "out/film8/board"
-if k in ("hands", "find", "tiny"):
-    letters = json.loads((audio / (k + ".json")).read_text())["letters"]
-    if k == "tiny":
-        letters = [(c, a * 0.802, b * 0.802) for c, a, b in letters]
-    motion.speak((slim if k == "hands" else big).face, letters, 4)
+if k in ("hands", "find", "tiny", "glasses", "boss") and voice:
+    motion.speak((slim if k in ("hands", "glasses", "boss") else big).face, voice, 4)
 jumps(cam, cam.data)
 if not want:
     draft_review.review(out, k, frames, {"big": big, "slim": slim}, cam)

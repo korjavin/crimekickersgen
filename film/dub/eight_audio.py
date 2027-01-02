@@ -74,13 +74,14 @@ def english():
     (ROOT / "takes-en.json").write_text(json.dumps(takes, indent=2))
 
 
-def backing():
+def backing(revised=False):
     sys.path.insert(0, str(FILM / "board"))
     from eight import rows
     from eight_changes import revision
 
-    path = ROOT / "cut2/bed.wav"
+    path = ROOT / ("v4/bed.wav" if revised else "cut2/bed.wav")
     board = ROOT / "board"
+    lead = 3 if revised else 0
     args = []
     mix = []
 
@@ -88,9 +89,20 @@ def backing():
         i = len(mix)
         args.extend(["-i", str(src)])
         mix.append(
-            f"[{i}:a]aresample=48000,atrim=duration={secs},asetpts=PTS-STARTPTS,{extra}volume={volume},adelay={round(t * 1000)}:all=1[a{i}]"
+            f"[{i}:a]aresample=48000,atrim=duration={secs},asetpts=PTS-STARTPTS,{extra}volume={volume},adelay={round((t + lead) * 1000)}:all=1[a{i}]"
         )
 
+    if revised:
+        add(ROOT / "v4/breach.mp3", -2.65, 1.8, 0.56)
+        add(board / "bell.mp3", -1.7, 1.5, 0.28)
+        for key, frame, seconds, gain in [
+            ("servo", 5852, 1.1, 0.37),
+            ("grip", 5922, 1.4, 0.51),
+            ("servo", 6110, 1.1, 0.43),
+            ("release", 6442, 0.65, 0.49),
+            ("servo", 5515, 0.86, 0.27),
+        ]:
+            add(ROOT / ("v4/" + key + ".mp3"), (frame - 1) / 24, seconds, gain)
     plan = edit()
     time = {}
     for k, f, n, _ in plan:
@@ -108,6 +120,15 @@ def backing():
         plan[16:], revision(rows), strict=True
     ):
         assert name == k
+        if revised and k == "152":
+            add(board / "click.mp3", 1993 / 24, 0.45, 0.45)
+            add(board / "zap.mp3", 2054 / 24, 1.5, 0.29)
+            continue
+        if revised and k in ("270", "280"):
+            continue
+        if revised and k == "223" and f > 5000:
+            add(board / "click.mp3", (5027 - 1) / 24, 0.44, 0.55)
+            continue
         if v == "!":
             cue = {"190": 25, "192": 28}.get(k, 0)
             add(
@@ -154,6 +175,8 @@ def backing():
             f"afade=t=in:d=0.35,afade=t=out:st={secs - 1.6}:d=1.6,",
         )
     for k, end in [("220", "223"), ("240", "242")]:
+        if revised and k == "240":
+            time[k] = (5030 - 1) / 24
         secs = time[end] - time[k]
         add(
             board / "forecast.mp3",
@@ -165,7 +188,7 @@ def backing():
     count = len(mix)
     mix.append(
         "".join(f"[a{i}]" for i in range(count))
-        + f"amix=inputs={count}:normalize=0,alimiter=limit=0.88:level=0,apad,atrim=end_sample={2000 * FRAMES}[a]"
+        + f"amix=inputs={count}:normalize=0,alimiter=limit=0.88:level=0,apad,atrim=end_sample={2000 * (FRAMES + lead * 24)}[a]"
     )
     sp.run(
         [

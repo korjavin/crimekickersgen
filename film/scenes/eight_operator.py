@@ -62,11 +62,22 @@ for z in (0.14, 0.34, 0.54, 0.74, 0.94, 1.14, 1.34, 1.54, 1.74, 1.94):
 box(0.032, -0.846, 1.09, 0.053, 0.077, 0.63, ink)
 box(0, -0.845, 1.338, 0.86, 0.072, 0.525, ink)
 box(0, -0.803, 1.338, 0.82, 0.014, 0.47, "#473558")
-display = monitor(root.parent / "out/film8/render/rug/f_0152.png", 0.79, 0.445)
+display = monitor(root.parent / "out/film8/v4/render/rug/f_0152.png", 0.79, 0.445)
 display.location = (0, -0.79, 1.338)
 display.rotation_euler.z = math.pi
-restored = monitor(root.parent / "out/film8/silence/v2/f_0605.png", 0.79, 0.445)
+restored = monitor(root.parent / "out/film8/v4/render/silence/f_0595.png", 0.79, 0.445)
 restored.rotation_euler.z = math.pi
+# The picture moves again before the operator says he can see Roti.
+feed = next(
+    node
+    for node in restored.active_material.node_tree.nodes
+    if node.type == "TEX_IMAGE"
+)
+feed.image.source = "SEQUENCE"
+feed.image_user.frame_start = 267
+feed.image_user.frame_offset = 594
+feed.image_user.frame_duration = 36
+feed.image_user.use_auto_refresh = True
 bars = []
 for i in range(24):
     bars.append(
@@ -116,9 +127,9 @@ def speech(name):
 
 
 talk = [
-    (124, speech("board/line54")),
-    (270, speech("revisions/mic")),
-    (362, speech("board/line69")),
+    (124, speech("v4/en/line54")),
+    (270, speech("v4/en/mic")),
+    (362, speech("v4/en/line69")),
 ]
 frames = list(span(want, stop))
 for f in frames:
@@ -192,7 +203,7 @@ for f in frames:
         hand + V((0.038, 0.077, 0.002)),
         hand + V((-0.043, -0.063, 0.008)),
     )
-    if f < 51 or 179 <= f <= 232 or 325 <= f <= 358:
+    if f < 51 or 179 <= f <= 232 or 267 <= f <= 302:
         shot(cam, f, (0.79, 0.78, 1.466), (0.018, -0.649, 1.204), 33)
     elif f < 123:
         shot(cam, f, (-0.89, -0.79, 1.164), (0.023, -0.13, 1.02), 45)

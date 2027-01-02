@@ -2,7 +2,26 @@
 
 Run from the film directory on the production machine. This edit uses local takes, fonts, motion files, the Part Seven sets and the existing 24 fps footage. Preserve earlier cuts. Never use the historical cover batch.
 
-## Edit
+## Audience revision · v4
+
+Keep the existing cut2 plan and packed inserts. The new opening adds 72 frames. Scene-local frames stay unchanged. The new master has 7,599 frames. The original logo comes from things/logo.png. Use a Python interpreter with NumPy for the mix. Reuse the local recordings where the direction and text match.
+
+```sh
+python3 board/eight_performance.py foley en ru de
+python3 board/eight_soundcut.py bed en ru de
+bash batch/eight_render.sh heist:breakin heist:hands heist:flash heist:find heist:glasses heist:door heist:boss heist:duck heist:hit heist:tiny heist:scoop heist:pocket heist:run
+bash batch/eight_render.sh birthday monitor:who monitor:eight monitor:shrink monitor:years call
+bash batch/eight_render.sh business:deal business:revenge game:rug
+blender -b --python-exit-code 1 --python scenes/eight_silence.py -- ../out/film8/v4/render/silence
+bash batch/eight_render.sh operator game:arrival game:resign send:return send:trip
+python3 batch/eight_v4.py open radio all review
+```
+
+The operator depends on rug frame 152 and silence frames 595–630. The office portrait needs film7/render/son/f_0023.png. Preserve these files when archiving. Keep the current button pickup in render/button if a separate take exists. The filenames rug and rise are historical strip keys for the watch joke and the chair scene. The new release token is local-v4. Check the master, review sheets and three mixes before delivery.
+
+A frames-rgba.mkv archive preserves the decoded RGBA pixels. The packer can read it directly. To restore individual pictures in an empty directory run `ffmpeg -n -i ../frames-rgba.mkv -pix_fmt rgba -start_number 1 f_%04d.png`. Part Seven archives include the reference SHA-256 for the decoded stream in restore-png.txt.
+
+## Earlier edit (use its original scripts)
 
 The authoritative ordering for this cut is the 16 opening beats in board/eight_open.py followed by revision(rows) in board/eight_changes.py. The final revision replaces three source lines about the tram and the window. Keep the approved opening and the source scripts for earlier storyboards. Run the following after the takes exist.
 

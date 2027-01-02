@@ -30,6 +30,7 @@ out, part, half, want = parse(sys.argv, tuple(LENGTH))
 Path(out).mkdir(parents=True, exist_ok=True)
 stop = LENGTH[part]
 sc = kit.stage(bg="#172f45")
+sc.render.dither_intensity = 0
 sc.eevee.taa_render_samples = 4
 if half:
     sc.render.resolution_percentage = 50
@@ -381,7 +382,7 @@ for f in frames:
 for center in {"who": [38], "eight": [51], "shrink": [37], "years": [36, 88]}[part]:
     motion.blink(h.face, center)
 if part != "who":
-    audio = root.parent / "out/film8/board" / f"{part}.json"
+    audio = root.parent / "out/film8/v4/en" / f"{part}.json"
     motion.speak(h.face, json.loads(audio.read_text())["letters"], 4)
 jumps(cam, cam.data)
 if not want:

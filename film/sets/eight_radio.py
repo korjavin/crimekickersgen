@@ -34,6 +34,25 @@ def build(x, y, z):
         box(0, 0, 0.044, 0.133, 0.111, 0.008, BRASS)
         disc(0, 0, 0.051, 0.047, 0.009, DARK)
 
+    def signal():
+        # A luminous ring surrounds the switch. Red bars replace green bars
+        # while the button is physically held down.
+        for j in range(3):
+            box(
+                -0.029 + j * 0.029,
+                -0.055,
+                0.019,
+                0.018,
+                0.004,
+                0.009 + j * 0.006,
+                "*#58ff9e",
+            )
+        disc(0, 0, 0.052, 0.045, 0.009, "*#50ff97")
+
+    def blocked():
+        box(0, -0.056, 0.021, 0.081, 0.005, 0.012, "*#ff453d")
+        disc(0, 0, 0.052, 0.045, 0.009, "*#ff3029")
+
     def cap():
         disc(0, 0, 0, 0.037, 0.018, GOLD)
         disc(0, 0, 0.018, 0.034, 0.002, "*#fff486")
@@ -44,12 +63,16 @@ def build(x, y, z):
         radio=group("valve radio", shell, origin),
         knob=group("volume", dial, origin + Vector((-0.019, -0.089, 0.064))),
         box=group("jammer", jammer, origin + Vector((-0.155, 0, 0))),
+        live=group("signal on", signal, origin + Vector((-0.155, 0, 0))),
+        cut=group("signal off", blocked, origin + Vector((-0.155, 0, 0))),
         button=group("switch", cap, origin + Vector((-0.155, 0, 0.059))),
         top=origin + Vector((-0.155, 0, 0.079)),
     )
 
 
 def press(device, f, value):
+    for lamp, on in ((device.live, value < 0.5), (device.cut, value >= 0.5)):
+        key(lamp, f, scale=(1 if on else 0,) * 3)
     key(device.button, f, location=device.top - Vector((0, 0, 0.02 + 0.014 * value)))
 
 

@@ -28,6 +28,7 @@ stop = 835
 out, _, half, want = parse(sys.argv)
 Path(out).mkdir(parents=True, exist_ok=True)
 sc = kit.stage(bg="#172f45")
+sc.render.dither_intensity = 0
 sc.eevee.taa_render_samples = 4
 if half:
     sc.render.resolution_percentage = 50
@@ -80,9 +81,9 @@ def finger():
 
 
 def inventor(f):
-    blocked = ease(f, 260, 264) - ease(f, 492, 496)
+    blocked = ease(f, 260, 264) - ease(f, 447, 451)
     radio.press(device, f, blocked)
-    reach = ease(f, 222, 252) - ease(f, 499, 530)
+    reach = ease(f, 222, 252) - ease(f, 454, 485)
     point = ease(f, 40, 65) - ease(f, 122, 149)
     turn = ease(f, 693, 728) - ease(f, 747, 777)
     activity = reach + point + turn
@@ -93,8 +94,8 @@ def inventor(f):
         - ease(f, 129, 160)
         + ease(f, 234, 258)
         - ease(f, 278, 302)
-        + ease(f, 465, 486)
-        - ease(f, 504, 523)
+        + ease(f, 411, 437)
+        - ease(f, 457, 482)
         + drop
     )
     lean = (
@@ -132,7 +133,7 @@ def inventor(f):
                 0.005
                 - 0.014 * blocked
                 + 0.061 * point
-                + 0.069 * (1 - ease(f, 252, 260) + ease(f, 496, 503)),
+                + 0.069 * (1 - ease(f, 252, 260) + ease(f, 451, 458)),
             )
         )
         if turn:
@@ -172,8 +173,8 @@ def inventor(f):
 
 def friend(f):
     # The servo goes dead at the first click and stays at the same angle.
-    time = min(f, 264) if f < 493 else 264 + min(f - 493, 120)
-    raised = ease(time, 169, 223) - ease(time, 275, 326)
+    time = min(f, 264) if f < 452 else 264 + min(f - 452, 120)
+    raised = ease(time, 169, 223) - ease(time, 269, 308)
     a, r = seated(unit, motion.idle(unit, time, time / 24), 0.509, 0.24)
     r.z += 0.05
     a["chest"] = X(0.04 + 0.065 * raised)
@@ -196,7 +197,13 @@ def friend(f):
             @ unit.hang["hand." + k]
         )
     put(unit, f, a, r, lab.BLACK, -math.pi / 2)
-    rtv02.scan(unit, f, glow=1, spot=math.sin(time * 0.07) * 0.4, point=1)
+    rtv02.scan(
+        unit,
+        f,
+        glow=1 - 0.97 * (ease(f, 260, 265) - ease(f, 450, 457)),
+        spot=math.sin(time * 0.07) * 0.4,
+        point=1,
+    )
 
 
 for f in frames:
@@ -210,9 +217,9 @@ for f in frames:
             (-0.57, 0, 1.40 - 0.072 * ease(f, 693, 725)),
             56 + 3 * ease(f, 595, 667),
         )
-    elif f < 125 or 242 <= f < 279 or 474 <= f < 503 or 730 <= f < 764:
+    elif f < 125 or 242 <= f < 279 or 425 <= f < 466 or 730 <= f < 764:
         shot(cam, f, (0.01, -1.22, 1.21), (-0.11, -0.432, 0.897), 49)
-    elif 163 <= f < 223 or 406 <= f < 474:
+    elif 163 <= f < 223 or 406 <= f < 425 or 466 <= f < 503:
         shot(cam, f, (-0.47, -1.84, 1.39), (0.537, -0.115, 1.405), 47)
     else:
         shot(
@@ -220,7 +227,7 @@ for f in frames:
         )
 for f in (33, 152, 282, 518, 677, 747):
     motion.blink(h.face, f)
-for f, stem in ((1, "board/line58"), (234, "revisions/watch"), (595, "board/line68")):
+for f, stem in ((1, "v4/en/line58"), (234, "v4/en/watch"), (595, "v4/en/line68")):
     motion.speak(
         h.face,
         json.loads((root.parent / "out/film8" / f"{stem}.json").read_text())["letters"],

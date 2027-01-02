@@ -99,8 +99,11 @@ def make(plan):
             vf += ",hue=s=0"
     else:
         folder = work / "end7" if k == "credits" else d
-        if unit != "existing" and not all(
-            (folder / f"f_{i:04d}.png").is_file() for i in range(1, n + 1)
+        frame_archive = folder / "frames-rgba.mkv"
+        if (
+            unit != "existing"
+            and not frame_archive.is_file()
+            and not all((folder / f"f_{i:04d}.png").is_file() for i in range(1, n + 1))
         ):
             with (d / "render.log").open("w") as log:
                 run(
@@ -116,8 +119,13 @@ def make(plan):
                     stdout=log,
                     stderr=sp.STDOUT,
                 )
-        assert all((folder / f"f_{i:04d}.png").is_file() for i in range(1, n + 1)), k
-        args = ["-framerate", 24, "-start_number", 1, "-i", folder / "f_%04d.png"]
+        if frame_archive.is_file():
+            args = ["-i", frame_archive]
+        else:
+            assert all(
+                (folder / f"f_{i:04d}.png").is_file() for i in range(1, n + 1)
+            ), k
+            args = ["-framerate", 24, "-start_number", 1, "-i", folder / "f_%04d.png"]
         vf = "setsar=1"
     tmp = d / "part.mp4"
     ff(

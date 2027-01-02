@@ -6,8 +6,7 @@ from eight_cut import base, cache, count, ff, sequence, shots
 from review_cuts import check
 
 
-def audit():
-    order = list(sequence())
+def audit(order, cache, locate=None):
     units = {}
     for f, k, n, first in order:
         folder = base / "render" / {"operator": "signal", "trip": "journey"}.get(k, k)
@@ -23,7 +22,12 @@ def audit():
             folder = base / "chess/pilot4"
         if k == "silence":
             folder = base / "silence/v2"
-        if k == "birthday" and (base / "render/button/f_0190.png").is_file():
+        if locate:
+            folder = locate(k)
+        elif k == "birthday" and any(
+            (base / "render/button" / f).is_file()
+            for f in ("f_0190.png", "frames-rgba.mkv")
+        ):
             units[base / "render/button"] = [(903, 190, 1)]
             f, n, first = 1093, 748, 191
         if k in ("end8", "legs", "tram", "again", "spider"):
@@ -48,6 +52,10 @@ def audit():
             else "lab"
             if name
             in ("arrival", "chess", "rug", "resign", "silence", "return", "trip")
+            else "monitor"
+            if name in ("who", "eight", "shrink", "years")
+            else "heist"
+            if name in {"breakin", *(k for k, _, _, _ in shots[:16])}
             else folder.parent.name
             if folder.parent.name in ("monitor", "heist")
             else name
@@ -76,14 +84,16 @@ def audit():
     return [f - 1 for f, *_ in flags]
 
 
-def sheets():
-    movie = base / "eight-3d.mp4"
-    assert count(movie) == 7527
-    peaks = audit()
+def sheets(movie=base / "eight-3d.mp4", cache=cache, order=None, locate=None):
+    order = order or list(sequence())
+    total = sum(row[2] for row in order)
+    assert count(movie) == total
+    peaks = audit(order, cache, locate)
+    boundaries = {f for f, *_ in order} | {f + total - 7527 for _, f, *_ in shots}
     names = [
-        ("screen", range(0, 7527, 36)),
+        ("screen", range(0, total, 36)),
         ("contacts", peaks),
-        ("edits", [x for _, f, _, _ in shots[1:] for x in (f - 2, f - 1)]),
+        ("edits", [x for f in boundaries if f > 1 for x in (f - 2, f - 1)]),
     ]
     for name, ids in names:
         ids = sorted(set(ids))

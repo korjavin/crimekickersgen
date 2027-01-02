@@ -12,7 +12,7 @@ for job in "$@"; do
       trip) folder=journey ;;
       revenge) folder=rise ;;
     esac
-    target="../out/film8/render/$folder"
+    target="../out/film8/v4/render/$folder"
     mkdir -p "$target"
     if test -f "$target/done"; then continue; fi
     echo "start $job"
