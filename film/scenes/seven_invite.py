@@ -264,6 +264,24 @@ if k in ("boot", "lid", "gust"):
             legs.append(group("leg", leg, (j * 0.003, 0, 0.014), parent=bug))
 if k == "gaps":
     import seven_parts
+    from mathutils import Matrix
+
+    gusts = fx.Wind(
+        [
+            [
+                (
+                    0.28 + 2.25 * t,
+                    -0.58 - 0.055 * j,
+                    1.53 - 0.08 * j - 0.18 * sin(pi * t) + 1.2 * t * t,
+                )
+                for t in (q / 32 for q in range(33))
+            ]
+            for j in range(3)
+        ],
+        width=0.018,
+        speed=1.65,
+        long=0.39,
+    )
 
     mites = [seven_parts.spider(0.103 + 0.008 * (i % 2)) for i in range(5)]
 
@@ -617,25 +635,50 @@ for f in frames:
     if k == "gaps":
         # The vulnerable opening is the joint under the scout's collar.
         p = actors["P"]
-        windup = ease(f, 3, 24)
-        sweep = ease(f, 24, 41)
-        release = ease(f, 43, 69)
-        x = 0.58 + 0.55 * windup + 0.12 * sweep - 0.49 * release
-        z = 1.28 + 0.66 * windup - 0.61 * sweep - 0.24 * release
-        palm = (x, -0.46 - 0.17 * release, z)
-        pose(
+        windup = ease(f, 2, 22)
+        sweep = ease(f, 25, 38)
+        release = ease(f, 45, 70)
+        theta = 0.9 - 0.46 * windup - 0.95 * sweep + 0.97 * release
+        grip = (
+            0.70 + 0.07 * windup + 0.06 * sweep,
+            -0.455 - 0.14 * release,
+            1.4 + 0.42 * windup - 0.22 * sweep - 0.10 * release,
+        )
+        down = V((sin(theta), 0, -cos(theta)))
+        M, W = pose(
             p,
             f,
-            (0.46, -0.71, 0),
+            (0.38, -0.74, 0),
             1.07,
             (1.04, -0.32, 1.77),
-            {"L": (palm, (1, 0, 0.14 - 0.37 * sweep), (0, 1, 0), 0.025)},
+            {"L": (V(grip) + down * 0.09, down, (0, 1, 0), 1)},
             size=1.09,
             lean=0.13,
         )
+        # Drive the existing blade in the plane just outside the armour.
+        hand = M["hand.L"] @ V((0, 0.055, 0))
+        forward = W.to_3x3().inverted() @ V((cos(theta), 0, sin(theta)))
+        forward.normalize()
+        cross = W.to_3x3().inverted() @ V((0, -1, 0))
+        cross.normalize()
+        rest = p.rest["sword.L"]
+        d = rest.to_3x3().col[1]
+        normal = V((0, 1, 0))
+        flat = d.cross(normal).normalized()
+        basis = Matrix((flat, d, flat.cross(d))).transposed()
+        orient = Matrix((forward.cross(cross), forward, cross)).transposed()
+        turn = orient @ basis.inverted() @ rest.to_3x3()
+        want_blade = Matrix.Translation(hand + forward * 0.07) @ turn.to_4x4()
+        bone = p.rig.pose.bones["sword.L"]
+        bone.matrix_basis = (
+            M["chest"] @ p.rest["chest"].inverted() @ rest
+        ).inverted() @ want_blade
+        for prop in ("location", "rotation_quaternion"):
+            bone.keyframe_insert(prop, frame=f)
+        gusts.at(f, ease(f, 28, 34) * (1 - ease(f, 49, 60)))
         for i, bug in enumerate(mites):
             dx = (i - 2) * 0.048
-            hit = [31, 32, 30, 33, 32][i]
+            hit = [29, 29, 28, 30, 29][i]
             up = min(f, hit) / hit
             fly = max(0, (f - hit) / 24)
             y = -((0.39**2 - dx**2) ** 0.5) - 0.015

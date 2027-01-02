@@ -259,7 +259,7 @@ beat(
     "gaps",
     "PR",
     stop
-    + "Primm sweeps the spiders from the seam beneath the scout’s head. Wind carries them away.",
+    + "Primm sweeps his sword across the armour to knock spiders away from the seam beneath the scout’s head. Wind carries them away.",
     3,
 )
 beat(

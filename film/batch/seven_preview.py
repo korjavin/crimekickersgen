@@ -23,7 +23,7 @@ def prepare():
     page = (root / "board/seven_review.html").read_text()
     page = page.replace("seven.mp4", "Part-Seven.mp4").replace(
         "Звуковая раскадровка",
-        """Монтаж 4 · 3 мин 15 с
+        """Монтаж 5 · 3 мин 15 с
 <select id="lang"><option value="">English</option><option value="-ru">Русский</option><option value="-de">Deutsch</option></select>""",
     )
     page = page.replace(
@@ -46,7 +46,7 @@ play.onclick=""",
         "Что изменить?",
         "Поставьте отметку времени и напишите правку. Если всё готово, напишите «Одобрено».",
     )
-    (dest / "review4.html").write_text(page)
+    (dest / "review5.html").write_text(page)
     covers.DEST = root.parent / "Covers"
     for lang, caption in [
         ("EN", "DINNER FOR TWO"),
