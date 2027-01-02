@@ -133,7 +133,7 @@ def duration(src):
     )
 
 
-def mix():
+def mix(lab_sheet=None):
     import math
 
     args = ["ffmpeg", "-v", "error", "-y"]
@@ -146,8 +146,13 @@ def mix():
     for i, (sheet_id, q, hold, key, voice, line) in enumerate(beats):
         at[key] = total / 24
         clip = out / f"{key}.mp3"
+        if key == "who" and lab_sheet:
+            clip = out / "birthday.mp3"
         n = math.ceil(24 * max(hold, duration(clip) + 0.42 if voice else 0))
-        args += ["-i", out / f"sheet{sheet_id}.png"]
+        args += [
+            "-i",
+            lab_sheet if sheet_id == 1 and lab_sheet else out / f"sheet{sheet_id}.png",
+        ]
         crop = f"crop=iw/2:ih/2:{q % 2}*iw/2:{q // 2}*ih/2"
         if key == "door":
             # Stay with the shopkeeper until the cut to the little safe.
@@ -200,10 +205,12 @@ def mix():
             "160k",
             "-movflags",
             "+faststart",
-            out / "opening.mp4",
+            out / ("cold.mp4" if lab_sheet else "opening.mp4"),
         ],
         check=True,
     )
+    if lab_sheet:
+        return
     page = (root / "board/seven_review.html").read_text()
     buttons = "".join(
         f'<button data-at="{at[k]}">{title}</button>'
