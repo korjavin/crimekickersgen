@@ -1,6 +1,6 @@
 """Create the Crime Kickers A/B test campaign draft in Reddit Ads (strictly PAUSED).
 
-Ad Account: CrimeKickers 01/02/2027 (a2_kacec29suhgi, EUR, native SFW profile u/CrimeKickersShow)
+Ad Account: Crime Kickers 1/2/2027 (a2_kacc8mnfdqix, EUR, card approved, SFW profile u/CrimeKickersShow)
 Safety:
   - Campaign, ad groups, and ads are ALWAYS created with configured_status='PAUSED'
   - Daily budget EUR 5/day per ad group (EUR 10/day total if both active)
@@ -19,10 +19,10 @@ from urllib.request import Request, urlopen
 
 import reddit_auth as ra
 
-BUSINESS_ID = "6f983a16-792d-417d-a39d-4313a6bbbc83"
-AD_ACCOUNT_ID = "a2_kacec29suhgi"
-FUNDING_ID = "2451336"
-PROFILE_ID = "t2_2uacwglnqg"  # u/CrimeKickersShow (clean SFW brand profile)
+BUSINESS_ID = "62e37205-153e-4213-b9e1-c8aa0c08936d"
+AD_ACCOUNT_ID = "a2_kacc8mnfdqix"
+FUNDING_ID = "2451325"
+PROFILE_ID = "t2_2uacwglnqg"  # u/CrimeKickersShow (clean SFW brand profile, shared to this account)
 
 CAMPAIGN_NAME = "Crime Kickers Launch Test — Parents vs Indie Anim (PAUSED)"
 DAILY_MICRO = 5_000_000        # EUR 5/day per ad group (EUR 10/day total if both active)
