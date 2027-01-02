@@ -1,9 +1,9 @@
 """Create the Crime Kickers A/B test campaign draft in Reddit Ads (strictly PAUSED).
 
-Ad Account: Crime Kickers 1/2/2027 (a2_kacc8mnfdqix, EUR)
+Ad Account: CrimeKickers 01/02/2027 (a2_kacec29suhgi, EUR, native SFW profile u/CrimeKickersShow)
 Safety:
-  - Campaign is ALWAYS created with configured_status='PAUSED'
-  - Hard spend cap of EUR 30.00 (30,000,000 micro-EUR)
+  - Campaign, ad groups, and ads are ALWAYS created with configured_status='PAUSED'
+  - Daily budget EUR 5/day per ad group (EUR 10/day total if both active)
   - Targets adults only (Reddit Ads 18+ platform; parents + indie animation/comics/Blender)
   - Points only to public Part One (Bwq8cD5vGCU) and r/CrimeKickers Start Here post.
 
@@ -19,10 +19,10 @@ from urllib.request import Request, urlopen
 
 import reddit_auth as ra
 
-BUSINESS_ID = "62e37205-153e-4213-b9e1-c8aa0c08936d"
-AD_ACCOUNT_ID = "a2_kacc8mnfdqix"
-FUNDING_ID = "2451325"
-PROFILE_ID = "t2_ho6hk"  # u/korjavin
+BUSINESS_ID = "6f983a16-792d-417d-a39d-4313a6bbbc83"
+AD_ACCOUNT_ID = "a2_kacec29suhgi"
+FUNDING_ID = "2451336"
+PROFILE_ID = "t2_2uacwglnqg"  # u/CrimeKickersShow (clean SFW brand profile)
 
 CAMPAIGN_NAME = "Crime Kickers Launch Test — Parents vs Indie Anim (PAUSED)"
 DAILY_MICRO = 5_000_000        # EUR 5/day per ad group (EUR 10/day total if both active)
@@ -44,12 +44,12 @@ AD_GROUPS = [
         "ads": [
             {
                 "name": "Parents — Start Here (Subreddit)",
-                "post_id": "t3_1yz9p0x",
+                "post_id": "t3_1yza8dq",
                 "click_url": "https://www.reddit.com/r/CrimeKickers/comments/1yz9p0x/welcome_to_rcrimekickers_a_robot_thinks_hes_a/",
             },
             {
                 "name": "Parents — Part One (YouTube UTM)",
-                "post_id": "t3_1yz9ori",
+                "post_id": "t3_1yza8so",
                 "click_url": "https://youtu.be/Bwq8cD5vGCU?utm_source=reddit&utm_medium=paid&utm_campaign=ck_launch&utm_content=parents_yt",
             },
         ],
@@ -68,12 +68,12 @@ AD_GROUPS = [
         "ads": [
             {
                 "name": "Indie Anim — BTS Concept to 3D",
-                "post_id": "t3_1yz9oj7",
+                "post_id": "t3_1yza8ua",
                 "click_url": "https://youtu.be/Bwq8cD5vGCU?utm_source=reddit&utm_medium=paid&utm_campaign=ck_launch&utm_content=indie_bts",
             },
             {
                 "name": "Indie Anim — Wind Vision Hook",
-                "post_id": "t3_1yz9odg",
+                "post_id": "t3_1yza8vr",
                 "click_url": "https://youtu.be/Bwq8cD5vGCU?utm_source=reddit&utm_medium=paid&utm_campaign=ck_launch&utm_content=indie_wind",
             },
         ],
