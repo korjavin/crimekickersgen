@@ -8,12 +8,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from eight import base, out, root, rows, voices
+from eight_changes import new, revision
 from eight_open import duration, mix
 
 old = base.parent / "film7"
-dest = base / "cut1"
+dest = base / "cut2"
 dest.mkdir(exist_ok=True)
-start = {"rescue": 118.6, "again": 119, "taps": 132.1}
+feeds = base / "feeds"
+sources = {
+    "rescue": feeds / "tram.mp4",
+    "again": feeds / "tram.mp4",
+    "taps": feeds / "spider.mp4",
+    "climb": old / "render/legs/shot.mp4",
+}
 
 
 def ff(*args):
@@ -30,12 +37,28 @@ def shot(row):
     if k == "end":
         src = base / "end8/f_0001.png"
         args = ["-framerate", "24", "-i", base / "end8/f_%04d.png"]
-    elif k in start:
-        src = old / "render/Part-Seven.mp4"
-        args = ["-ss", str(start[k]), "-i", src]
-        vf += ",hue=s=0"
+    elif k in sources:
+        src = sources[k]
+        args = ["-i", src]
+        vf += ",tpad=stop_mode=clone:stop=12"
+    elif k in ("190", "191", "192", "193"):
+        first = {"190": 1, "191": 49, "192": 83, "193": 122}[k]
+        src = base / "chess/pilot" / f"f_{first:04d}.png"
+        args = [
+            "-framerate",
+            "24",
+            "-start_number",
+            str(first),
+            "-i",
+            src.parent / "f_%04d.png",
+        ]
+
     else:
+        if k == "operator":
+            k = "203"
         src = out / f"p{k[:2]}.png"
+        if (new / src.name).exists():
+            src = new / src.name
         args = ["-i", src]
         q = int(k[-1])
         detail = {
@@ -77,8 +100,8 @@ def shot(row):
 
 
 def build():
-    mix(out / "p10.png")
-    offset = duration(out / "cold.mp4")
+    mix(out / "p10.png", new)
+    offset = duration(new / "cold.mp4")
     at = {}
     total = 0
     shots = []
@@ -94,18 +117,25 @@ def build():
         )
         labels.append(f"[a{i}]")
 
-    add(out / "cold.mp4", 0, offset)
-    for i, (k, d, v, text, clip) in enumerate(rows):
+    add(new / "cold.mp4", 0, offset)
+    for i, (k, d, v, text, clip) in enumerate(revision(rows)):
         t = total / 24
         at.setdefault(k, t)
         if v in voices:
-            d = max(d, duration(clip) + 0.42)
-            add(clip, offset + t + 0.14, d, 0.7 if v == "N" else 1)
+            if k not in ("operator", "climb"):
+                d = max(d, duration(clip) + 0.42)
+            add(clip, offset + t + 0.14, max(d, duration(clip)), 0.7 if v == "N" else 1)
         if v == "!":
-            add(out / (text + ".mp3"), offset + t, d, 0.55 if text != "zap" else 0.27)
+            cue = {"190": 25 / 24, "192": 28 / 24}.get(k, 0)
+            add(
+                out / (text + ".mp3"),
+                offset + t + cue,
+                2.15 if k == "201" else d,
+                0.55 if text != "zap" else 0.27,
+            )
         if k == "taps":
             for j in range(3):
-                add(old / "board/knock.mp3", offset + t + 2.85 + j * 0.36, 0.35, 0.8)
+                add(old / "board/knock.mp3", offset + t + 0.84 + j * 0.66, 0.35, 0.8)
         n = math.ceil(d * 24)
         shots.append((i, k, n))
         total += n
@@ -131,7 +161,7 @@ def build():
             0.115,
             f"afade=t=in:d=0.35,afade=t=out:st={secs - 1.6}:d=1.6,",
         )
-    for k, end in [("220", "223"), ("231", "232"), ("240", "242")]:
+    for k, end in [("220", "223"), ("240", "242")]:
         secs = at[end] - at[k]
         add(
             out / "forecast.mp3",
@@ -157,7 +187,7 @@ def build():
     if sys.argv[-1] == "audio":
         return
     with ThreadPoolExecutor(4) as pool:
-        paths = [out / "cold.mp4", *pool.map(shot, shots)]
+        paths = [new / "cold.mp4", *pool.map(shot, shots)]
     # Strip opening audio before concatenating picture-only streams.
     ff("-i", paths[0], "-an", "-c:v", "copy", dest / "first.mp4")
     paths[0] = dest / "first.mp4"
@@ -190,10 +220,11 @@ def build():
     jumps = [(0, "Сейф")] + [
         (at[k] + offset, title)
         for k, title in zip(
-            ["110", "150", "180", "220", "250", "taps", "end"],
+            ["110", "150", "rescue", "190", "220", "250", "climb", "end"],
             [
                 "День рождения",
                 "Заказ",
+                "Камера трамвая",
                 "Шахматы",
                 "Тишина",
                 "Возврат",
@@ -207,7 +238,7 @@ def build():
         page.replace("07", "08")
         .replace("На двоих", "Настоящий друг")
         .replace("seven.mp4", "eight.mp4")
-        .replace("Звуковая раскадровка", "Звуковая раскадровка · 1")
+        .replace("Звуковая раскадровка", "Раскадровка 2 · с 3D-пробой")
         .replace("CHAPTER_BUTTONS", buttons)
         .replace("Что изменить?", "Что изменить? Если подходит, напишите «Одобрено».")
     )

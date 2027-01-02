@@ -133,7 +133,7 @@ def duration(src):
     )
 
 
-def mix(lab_sheet=None):
+def mix(lab_sheet=None, art_dir=out):
     import math
 
     args = ["ffmpeg", "-v", "error", "-y"]
@@ -151,7 +151,9 @@ def mix(lab_sheet=None):
         n = math.ceil(24 * max(hold, duration(clip) + 0.42 if voice else 0))
         args += [
             "-i",
-            lab_sheet if sheet_id == 1 and lab_sheet else out / f"sheet{sheet_id}.png",
+            lab_sheet
+            if sheet_id == 1 and lab_sheet
+            else art_dir / f"sheet{sheet_id}.png",
         ]
         crop = f"crop=iw/2:ih/2:{q % 2}*iw/2:{q // 2}*ih/2"
         if key == "door":
@@ -205,7 +207,7 @@ def mix(lab_sheet=None):
             "160k",
             "-movflags",
             "+faststart",
-            out / ("cold.mp4" if lab_sheet else "opening.mp4"),
+            art_dir / ("cold.mp4" if lab_sheet else "opening.mp4"),
         ],
         check=True,
     )
