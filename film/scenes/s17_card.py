@@ -1,4 +1,4 @@
-"""Card with the name of the film: [CARD="PART TWO"] blender -b --python scenes/s17_card.py -- <out dir> [title|end|title3|end3|title4|end4|510z|end7] [half] [first-last | frame frame ...]
+"""Card with the name of the film: [CARD="PART TWO"] blender -b --python scenes/s17_card.py -- <out dir> [title|end|title3|end3|title4|end4|510z|end7|end8] [half] [first-last | frame frame ...]
 CARD is the lower line; without it this is the end card of film one. title and end: the two cards of film two, with their music; title3 and end3: film three. Part four uses music spanning multiple scenes in its board."""
 import math, os, sys
 from pathlib import Path
@@ -12,7 +12,8 @@ from scene import ease, jumps, key, render, shot
 from sets.home import patches
 from sets.vehicles import letters
 
-CARDS = {"end7": ("END OF PART SEVEN", 72, []),
+CARDS = {"end8": ("END OF PART EIGHT", 72, []),
+         "end7": ("END OF PART SEVEN", 72, []),
          "510z": ("END OF PART FIVE", 72, []),
          "title4": ("PART FOUR", 96, []), "end4": ("END OF PART FOUR", 120, []),
          "title": ("PART TWO", 96, [("board/music/two_title", 1, .55)]), "end": ("END OF PART TWO", 210, [("fx/ending_tail", 1, .55)]),
@@ -39,7 +40,7 @@ for f in span(want, STOP):
     key(rays, f, rotation_euler=(0, f * .0022, 0))
     shot(cam, f, (0, -10, 0), (0, 0, 0), 36)
 jumps(cam, cam.data)
-if part == "end7" and not want:
+if part in ("end7", "end8") and not want:
     import draft_review
     Path(out).mkdir(parents=True, exist_ok=True)
     draft_review.review(out, "credits", list(range(1, STOP + 1)), {}, cam)
