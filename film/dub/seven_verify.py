@@ -73,6 +73,7 @@ def english():
             "seven_chip": "that had learned",
             "seven_father": "He owned",
             "seven_frost": "Even for",
+            "seven_more": "Make more",
         }
         if take in cuts:
             i = text.index(cuts[take])
@@ -90,11 +91,11 @@ def english():
     return path
 
 
-def verify():
+def verify(card_only=False):
     captions = english()
     card = BOARD / "seven-card.mp4"
     final = ROOT / "render/Part-Seven.mp4"
-    movie = final if final.exists() else card
+    movie = final if not card_only and final.exists() else card
     streams = json.loads(
         sp.check_output(
             ["ffprobe", "-v", "error", "-show_streams", "-of", "json", movie]
@@ -165,4 +166,8 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--card", action="store_true")
+    verify(parser.parse_args().card)

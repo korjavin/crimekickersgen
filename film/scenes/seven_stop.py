@@ -33,7 +33,7 @@ from four_kitchen import (
 from s09_common import span
 
 import fx
-from heroes import primm, searcher, tiebi, windman
+from heroes import primm, tiebi, windman
 
 out, k, count, *want = sys.argv[sys.argv.index("--") + 1 :]
 Path(out).mkdir(parents=True, exist_ok=True)
@@ -258,57 +258,8 @@ def steam(f, t, origin):
         )
 
 
-# Ice grows over the surface of the visor along the noodle tips.
 if k in ("frost", "wave", "exit", "carry"):
-
-    def crystal():
-        for i in range(3):
-            ang = i * pi / 3
-            a = box(0, 0, 0, 0.064, 0.003, 0.004, "*#d6faff", 0)
-            a.rotation_euler.y = ang
-            for s in (-1, 1):
-                for b in (-1, 1):
-                    x, z = s * 0.021, b * 0.005
-                    branch = box(
-                        x * cos(ang) + z * sin(ang),
-                        0,
-                        z * cos(ang) - x * sin(ang),
-                        0.015,
-                        0.003,
-                        0.003,
-                        "*#98e2ff",
-                        0,
-                    )
-                    # box geometry is in world coordinates, so rotate about the origin via a pivot.
-                    pivot = searcher.pivot("twig")
-                    center = V(
-                        (x * cos(ang) + z * sin(ang), 0, z * cos(ang) - x * sin(ang))
-                    )
-                    pivot.location = center
-                    branch.parent = pivot
-                    branch.location = -center
-                    pivot.rotation_euler.y = ang - s * b * 0.71
-
-    frost = [group("ice", crystal) for _ in range(14)]
-
-
-def freeze(f, M, W, level):
-    seven_ice.lock(pho, f, M, W, ease(level, 0.1, 0.9))
-    head = W @ M["head"] @ pho.rest["head"].inverted()
-    for i, o in enumerate(frost):
-        x = -156 + i * 24
-        z = 69 + 31 * sin(i * 0.88)
-        pt = phoboman.lay(x, z, 12)
-        scale = 0.01 + ease(level, i / 19, i / 19 + 0.28) * (0.55 + 0.35 * (i % 3))
-        key(
-            o,
-            f,
-            location=head @ pt,
-            rotation_euler=(
-                head.to_quaternion() @ Zt(x / 227) @ X(-z / 185)
-            ).to_euler(),
-            scale=(scale,) * 3,
-        )
+    freeze = seven_ice.Freeze(pho)
 
 
 def retreat(f, t):
@@ -377,7 +328,7 @@ def retreat(f, t):
     else:
         wave = 0 if k == "frost" else ease(t, 0.18, 0.58) * 0.84
         M, W = little(f, outside, wave=wave, surprise=0.39 + 0.46 * t)
-        freeze(f, M, W, t if k == "frost" else 1)
+        freeze.at(f, ease(t, 0.1, 0.9) if k == "frost" else 1)
         if k == "frost":
             steam(f, t, W @ M["head"] @ pho.rest["head"].inverted() @ V((0, 0, 1.44)))
             shot(
@@ -426,8 +377,8 @@ def rescue(f, t):
     pos = outside.lerp(V((-0.975, -0.26, 0)), turn) + V(
         (-0.08 * sin(pi * turn), 0, 0.53 * lift)
     )
-    M, W = little(f, pos, wave=0.84 * (1 - grip), surprise=0.52, lift=lift)
-    freeze(f, M, W, 1)
+    little(f, pos, wave=0.84 * (1 - grip), surprise=0.52, lift=lift)
+    freeze.at(f, 1)
     bend = grip * (1 - lift)
     if bend:
         m = m + V((0, -0.095, -0.398)) * bend

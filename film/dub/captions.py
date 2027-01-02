@@ -18,6 +18,7 @@ SOUNDS = {
 REVEALS = {
     "seven_father",
     "seven_frost",
+    "seven_more",
     "scout_scan",
     "scout_alone",
     "scout_free",

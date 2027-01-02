@@ -110,7 +110,15 @@ def speak(row):
         k = "lift"
     if v and k != "no":
         sp.run(
-            [sys.executable, root / "voice.py", v, line, out / f"{k}.mp3"], check=True
+            [
+                sys.executable,
+                root / "voice.py",
+                v,
+                line,
+                out / f"{k}.mp3",
+                *(["--command"] if k == "more" else []),
+            ],
+            check=True,
         )
 
 
@@ -401,7 +409,7 @@ beat(
     + "Pho-boman pulls an empty second wooden chair up to table beside him. ONE bowl.",
     4,
     F,
-    "One more, please.",
+    "One more for my friend, please.",
 )
 beat(
     "bowls",
@@ -458,7 +466,7 @@ beat(
     + "One glowing amber chip in clear capsule in foreground. Rows of thousands of blank grey chips on conveyors recede to infinity.",
     5,
     boss,
-    "Make more.",
+    "Run a trial. Make more like this one.",
 )
 if __name__ == "__main__":
     run()

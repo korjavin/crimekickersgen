@@ -21,7 +21,10 @@ def main():
     hits = [name] if re.fullmatch(r"[A-Za-z0-9]{20}", name) else [v["voice_id"] for v in call("/v2/voices?page_size=100")["voices"] if v["name"] == name or v["name"].startswith(name + " - ")]
     if len(hits) != 1:
         sys.exit(f"voice {name!r}: {len(hits)} matches")
-    r = call(f"/v1/text-to-speech/{hits[0]}/with-timestamps", {"text": text.replace("Tiebi", "Tybee"), "model_id": "eleven_multilingual_v2"})
+    body = {"text": text.replace("Tiebi", "Tybee"), "model_id": "eleven_multilingual_v2"}
+    if "--command" in sys.argv[4:]:
+        body["voice_settings"] = dict(stability=0.65, similarity_boost=0.88, style=0.39, use_speaker_boost=True, speed=0.93)
+    r = call(f"/v1/text-to-speech/{hits[0]}/with-timestamps", body)
     a = r["alignment"]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(base64.b64decode(r["audio_base64"]))

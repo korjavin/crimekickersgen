@@ -1,4 +1,4 @@
-"""Mux localized review copies without re-encoding and link the nine retakes."""
+"""Mux localized review copies without re-encoding and link the retakes."""
 
 import sys
 
@@ -9,15 +9,11 @@ import covers
 
 points = [
     (0, "Сначала"),
-    (12.5, "Отец и сын"),
-    (58, "Виндман"),
-    (65, "Фубомен"),
-    (81, "Паук"),
-    (92, "Створка"),
-    (107.7, "Лёд"),
-    (132.6, "Лапы"),
-    (145.5, "Поиск"),
+    (106.6, "Замерзание"),
+    (121.6, "Трамвай"),
+    (155.7, "Для друга"),
     (177.6, "Печь"),
+    (185.7, "Приказ"),
 ]
 
 
@@ -25,7 +21,7 @@ def prepare():
     page = (root / "board/seven_review.html").read_text()
     page = page.replace("seven.mp4", "Part-Seven.mp4").replace(
         "Звуковая раскадровка",
-        """Монтаж 2 · 3 мин 15 с
+        """Монтаж 3 · 3 мин 15 с
 <select id="lang"><option value="">English</option><option value="-ru">Русский</option><option value="-de">Deutsch</option></select>""",
     )
     page = page.replace(
@@ -48,7 +44,7 @@ play.onclick=""",
         "Что изменить?",
         "Поставьте отметку времени и напишите правку. Если всё готово, напишите «Одобрено».",
     )
-    (dest / "review2.html").write_text(page)
+    (dest / "review3.html").write_text(page)
     covers.DEST = root.parent / "Covers"
     for lang, caption in [
         ("EN", "DINNER FOR TWO"),

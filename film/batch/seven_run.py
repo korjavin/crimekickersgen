@@ -25,8 +25,10 @@ def plans():
         if k == "one":
             k, n = "cafe", 336
         unit = "base"
-        if k in archive or k in ("credits", "cafe"):
+        if k in archive or k in ("credits",):
             unit = "existing"
+        elif k == "cafe":
+            unit = "cafe"
         elif k == "threshold":
             unit = "tram"
         elif k in [
@@ -110,7 +112,7 @@ def make(plan):
                     "scenes/seven_" + unit + ".py",
                     "--",
                     d,
-                    *([] if unit == "tram" else [k, n]),
+                    *([] if unit in ("tram", "cafe") else [k, n]),
                     stdout=log,
                     stderr=sp.STDOUT,
                 )
