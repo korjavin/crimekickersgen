@@ -22,6 +22,14 @@ BOARD = FILM / "sound/board"
 
 
 def source(k):
+    if k.startswith("eight_"):
+        name = k.removeprefix("eight_")
+        folder = (
+            "revisions"
+            if name in {"explain", "watch", "mic", "radio", "eye"}
+            else "board"
+        )
+        return OUT.parent / "film8" / folder / (name + ".mp3")
     if k.startswith("seven_"):
         name = k.removeprefix("seven_")
         return (

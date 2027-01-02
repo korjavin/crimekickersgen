@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 
+import eight_audio
 import seven_audio
 from record import CODE, LANG, OUT
 from timeline import TOTAL, delivery, pending, with_opening
@@ -62,6 +63,9 @@ def check(n):
     timing = with_opening(n, timing)
     for frame, key, length, speed in timing:
         assert round(frame * 1000 / 24) in starts, key
+    if n == 8:
+        for start, _, label in eight_audio.effects(LANG):
+            assert round(start * 1000) in starts, label
     if n == 7:
         for start, _, label in seven_audio.effects(LANG):
             assert round(start * 1000) in starts, label

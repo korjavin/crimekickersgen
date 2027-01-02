@@ -4,12 +4,23 @@ import json
 import os
 import sys
 
+import eight_audio
 import scout_audio
 import seven_audio
 from record import FILM, HERE, LANG, OUT, lines
 
 sys.path.extend(str(FILM / p) for p in ["scenes", "board", "batch"])
-TOTAL = [0, 16060, 10058, 7119, 6051, 6633, scout_audio.FRAMES, seven_audio.FRAMES]
+TOTAL = [
+    0,
+    16060,
+    10058,
+    7119,
+    6051,
+    6633,
+    scout_audio.FRAMES,
+    seven_audio.FRAMES,
+    eight_audio.FRAMES,
+]
 IDS = [
     "",
     "Bwq8cD5vGCU",
@@ -19,6 +30,7 @@ IDS = [
     "BOHRowYiYds",
     "iLCz3Y1ji_g",
     os.getenv("CK_SEVEN_ID", "local-card"),
+    os.getenv("CK_EIGHT_ID", "local-3d"),
 ]
 
 
@@ -135,6 +147,8 @@ def cues(n):
                 shift = 144 if a >= 3378 else 0
                 yield a + 7 + shift, k, b + shift
         assert b + 144 == TOTAL[n]
+    elif n == 8:
+        yield from eight_audio.cues()
     elif n == 7:
         yield from seven_audio.cues()
     elif n == 6:

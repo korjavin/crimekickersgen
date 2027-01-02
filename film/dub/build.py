@@ -5,8 +5,8 @@ import subprocess as sp
 import sys
 from functools import lru_cache
 
+import eight_audio
 import numpy as np
-
 import scout_audio
 import seven_audio
 from record import CODE, FILM, OUT, lines
@@ -25,6 +25,8 @@ def audio(path, fx="anull"):
 
 
 def bed(n):
+    if n == 8:
+        return audio(eight_audio.backing()).copy()
     if n == 7:
         return audio(seven_audio.backing()).copy()
     if n == 6:
@@ -95,6 +97,8 @@ def bed(n):
 def voice(k, limit, lo, hi):
     path = OUT / "takes" / (k.rstrip("<>") + ".mp3")
     fx = "lowpass=f=1800" if k == "506c_1" else "anull"
+    if k == "eight_tiny":
+        fx = "asetrate=55000,aresample=48000"
     if k in scout_audio.LOW:
         fx = "apad=pad_dur=0.12,aresample=48000,asetrate=40320,aresample=48000,atempo=1.190476"
     x = audio(path, fx)[round(lo * R) : round(hi * R)].copy()

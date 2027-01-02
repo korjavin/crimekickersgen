@@ -6,6 +6,7 @@ import re
 import sys
 import textwrap
 
+import eight_audio
 import scout_audio
 import seven_audio
 from record import LANG, OUT, lines
@@ -111,6 +112,8 @@ def captions(n):
         blocks.extend(scout_audio.effects(LANG))
     if n == 7:
         blocks.extend(seven_audio.effects(LANG))
+    if n == 8:
+        blocks.extend(eight_audio.effects(LANG))
     assert delivery(n).is_file()
     write(n, blocks, delivery(n).with_suffix(".srt"))
 
