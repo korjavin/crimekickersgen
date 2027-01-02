@@ -5,11 +5,16 @@ Avoids password+2FA quirks (`invalid_grant`). Uses `secrets/crimekickers/reddit-
 `secrets/crimekickers/reddit-script-redirect-uri` (or prompts for the redirect URI if not saved).
 
 Saves the resulting permanent refresh token to `secrets/crimekickers/reddit-refresh-token`.
+
+`reddit_script_token.py mcp` makes the token for the Reddit MCP server instead: fewer scopes, its own
+key, and only for u/CrimeKickersShow. Open the printed link in a private window signed in as that
+account; the app's owner must have added it as a developer at https://www.reddit.com/prefs/apps.
 """
 import base64
 import json
 import secrets
 import subprocess
+import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.error import HTTPError
@@ -22,6 +27,10 @@ ME_URL = "https://oauth.reddit.com/api/v1/me"
 SCOPES = "identity mysubreddits modconfig modflair modposts submit read wikiedit"
 OUT_KEY = "secrets/crimekickers/reddit-refresh-token"
 RURI_KEY = "secrets/crimekickers/reddit-script-redirect-uri"
+MCP = sys.argv[1:] == ["mcp"]
+if MCP:
+    SCOPES = "identity read submit flair"
+    OUT_KEY = "secrets/crimekickers/reddit-mcp-refresh-token"
 
 
 def kv_get(key: str, optional: bool = False) -> str:
@@ -83,7 +92,7 @@ def wait_for_local_callback(redirect_uri: str, expected_state: str) -> str:
 def main() -> None:
     cid = kv_get("secrets/crimekickers/reddit-script-client-id")
     csec = kv_get("secrets/crimekickers/reddit-script-client-secret")
-    user = kv_get("secrets/crimekickers/reddit-username")
+    user = "CrimeKickersShow" if MCP else kv_get("secrets/crimekickers/reddit-username")
     ruri = kv_get(RURI_KEY, optional=True)
     if not ruri:
         ruri = input("Exact redirect_uri of the script app (e.g. http://localhost:8080): ").strip()
@@ -104,7 +113,8 @@ def main() -> None:
     is_local = parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1") and (parsed.port or 80) >= 1024
 
     print(f"Open this URL to authorize Data API for u/{user}:\n{url}\n")
-    webbrowser.open(url)
+    if not MCP:  # the default browser is signed in as another account
+        webbrowser.open(url)
 
     code = ""
     if is_local:
@@ -144,6 +154,8 @@ def main() -> None:
 
     with urlopen(Request(ME_URL, headers={"Authorization": f"Bearer {data['access_token']}", "User-Agent": ua}), timeout=20) as mr:
         me = json.load(mr)
+    if MCP and me.get("name", "").lower() != user.lower():
+        raise RuntimeError(f"Signed in as u/{me.get('name')}, expected u/{user}. Nothing saved.")
     kv_set(OUT_KEY, rt)
     print(f"OK! Verified u/{me.get('name')} (karma={me.get('total_karma')})")
     print(f"Saved permanent refresh token to {OUT_KEY}")
