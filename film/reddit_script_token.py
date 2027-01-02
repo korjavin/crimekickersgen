@@ -29,7 +29,7 @@ OUT_KEY = "secrets/crimekickers/reddit-refresh-token"
 RURI_KEY = "secrets/crimekickers/reddit-script-redirect-uri"
 MCP = sys.argv[1:] == ["mcp"]
 if MCP:
-    SCOPES = "identity read submit flair"
+    SCOPES = "identity read submit flair history"
     OUT_KEY = "secrets/crimekickers/reddit-mcp-refresh-token"
 
 
