@@ -2,6 +2,19 @@
 
 Run from the film directory on the production machine. This edit uses local takes, fonts, motion files, the Part Seven sets and the existing 24 fps footage. Preserve earlier cuts. Never use the historical cover batch.
 
+## Birthday reaction · v5
+
+The author-facing folder is `out/film8/00 Готово`. Keep just the three language cuts and Просмотр.html there. Put diagnostics, audio, release checks and render files under v5. Previous shots and storyboards are under Архив or their original version folder. Keep v4/master.list and the referenced source clips in place.
+
+Only birthday 662–729 changes. The replacement aligns with two existing keyframes. The line at 01:23 is narration. The extra recording time comes from the existing gap before Roti speaks. The edit stays at 7,599 frames. Use a Python interpreter with NumPy for the mix.
+
+```sh
+blender -b --python-exit-code 1 --python scenes/eight_birthday.py -- ../out/film8/v5/reaction 662-729
+python3 batch/eight_v5.py voice mix all
+```
+
+Check video packet hashes against v4. Only presentation frames 1636–1703 may differ. Check the three subtitle files against their mixes, retain the previous language pairs in the archive and keep one current pair per dub in languages.
+
 ## Audience revision · v4
 
 Keep the existing cut2 plan and packed inserts. The new opening adds 72 frames. Scene-local frames stay unchanged. The new master has 7,599 frames. The original logo comes from things/logo.png. Use a Python interpreter with NumPy for the mix. Reuse the local recordings where the direction and text match.

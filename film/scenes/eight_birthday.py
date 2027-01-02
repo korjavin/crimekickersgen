@@ -224,18 +224,6 @@ def pastry():
 
 
 cake = group("birthday.cake", pastry)
-crumbs = []
-for i in range(25):
-    a = math.tau * i / 25
-    x, y = 0.15 * math.cos(a), 0.15 * math.sin(a)
-    crumbs.append(
-        (
-            ball((0, 0, 0), (0.022, 0.018, 0.009), "#fff1c5" if i % 4 else "#ff9d98"),
-            x,
-            y,
-        )
-    )
-
 # The brass safe from the shop now has a hollow interior and a working hinge.
 gold = "#f4ae3f"
 dark = "#392334"
@@ -596,29 +584,22 @@ def host(f):
             palm=(0, 0, 1),
         )
     elif f < 730:
-        pos = V((0.323 + slide, -0.316, 0.008))
-        yaw = 2.175
-        wipe = ease(f, 673, 709)
-        sink = ease(f, 663, 677) - ease(f, 709, 729)
-        sad = 0.91
-        down = 0.62
-        a["head"] = X(0.54 - 0.10 * wipe)
-        r.z = -0.337 * sink
-        a.update(motion.planted(h, r))
-        a["chest"] = X(0.18 + 0.64 * sink)
-        a["spine"] = X(0.12 + 0.63 * sink)
-        touch = V((0.84 + slide, 0.177 - 0.365 * wipe, 0.534))
-        a = motion.touch(
-            h,
-            f,
-            a,
-            r,
-            "R",
-            where(pos, yaw).inverted() @ touch,
-            amount=sink,
-            point_way=(0.0, -0.72, -0.83),
-            palm=(0, 0.7, -0.6),
+        # Keep his mark. His eyes follow the departing chair, then find the board.
+        pos = V((0.31, 0.921, 0.01))
+        yaw = 0.56
+        look = ease(f, 666, 682)
+        loss = ease(f, 684, 711)
+        bow = ease(f, 693, 722)
+        scared = 0.83 * (1 - loss)
+        sad = 0.88 * loss
+        left = (0.43 + 0.34 * look) * (1 - loss) - 0.28 * loss
+        down = 0.82 * loss
+        a["head"] = (
+            Zt(0.565 + 0.16 * look - 1.15 * bow)
+            @ X(0.055 + 0.42 * bow)
+            @ Yt(-0.085 * loss)
         )
+        a["chest"] = X(0.15 * loss)
     elif 778 <= f < 843:
         a, r, pos, yaw = walk.at(f)
         a["head"] = Zt(-0.845) @ X(0.397)
@@ -755,16 +736,9 @@ for f in frames:
     gift(f)
     lift = ease(f, 599, 615) if f < 662 else 0
     travel = haul.at(haul.b + 609 - f)[2].x - 1.714 if 609 <= f < 662 else 0
-    slide = 0.58 if 662 <= f < 730 else 0
-    seat = V((0.839 + slide + travel, 0, 0.008 + 0.179 * lift))
-    key(chair, f, location=seat)
-    for crumb, x, y in crumbs:
-        key(
-            crumb,
-            f,
-            location=seat + V((x, y, 0.511 - 0.244 * y * y)),
-            hide_render=not (662 <= f < 675 + 32 * (0.158 - y) / 0.315),
-        )
+    # Keep the chair offscreen until the later solo game.
+    seat = V((0.839 + travel, 0, 0.008 + 0.179 * lift))
+    key(chair, f, location=away if 662 <= f < 730 else seat)
     pawn = lab.square("e2").lerp(lab.square("e4"), ease(f, 739, 754))
     knight = lab.square("g8").lerp(lab.square("f6"), ease(f, 852, 867))
     knight.z += 0.083 * math.sin(math.pi * ease(f, 852, 867))
@@ -849,12 +823,13 @@ for f in frames:
     elif f < 662:
         shot(cam, f, (0.47, -4.36, 1.58), (1.042 + 0.738 * travel, 0.167, 1.022), 41)
     elif f < 730:
+        t = ease(f, 662, 729)
         shot(
             cam,
             f,
-            (-0.347 + slide, 1.275, 1.776),
-            (0.741 + slide, -0.105, 0.697),
-            49 - 7 * ease(f, 687, 726),
+            (1.455, -0.877, 1.682),
+            (0.415 - 0.12 * t, 0.81, 1.676 - 0.07 * t),
+            62 + 9 * t,
         )
     # 730–938 · Echo the two move close-ups from scene 804.
     elif f < 778:
@@ -887,7 +862,7 @@ for f in frames:
             57 - 24 * t,
         )
 for actor, centres in (
-    (h, (36, 91, 184, 353, 522, 606, 712, 817, 897)),
+    (h, (36, 91, 184, 353, 522, 606, 693, 817, 897)),
     (slim, (223, 378, 515, 614)),
     (big, (435, 476)),
 ):
