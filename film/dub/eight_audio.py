@@ -28,19 +28,19 @@ def effects(lang):
             "Doorbell",
             "Forced laughter",
             "Click. The radio goes silent.",
-            "Three taps on glass",
+            "Pho-boman taps the glass three times",
         ),
         "ru": (
             "Звенит колокольчик",
             "Натянутый смех",
             "Щелчок. Радио замолкает.",
-            "Три стука по стеклу",
+            "Фо-бомен трижды стучит в стекло",
         ),
         "de": (
             "Türglocke",
             "Gezwungenes Lachen",
             "Klick. Das Radio verstummt.",
-            "Dreimal klopft es an der Scheibe",
+            "Pho-boman klopft dreimal ans Fenster",
         ),
     }
     for (a, b), text in zip(

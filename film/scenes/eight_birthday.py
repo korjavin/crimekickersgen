@@ -535,8 +535,13 @@ def host(f):
                 + 0.084 * (1 - ease(f, 136, 148) + ease(f, 175, 182)),
             )
         )
-        if raised:
-            a = tip(h, a, r, f, tip_at - pos, raised)
+        if f < 187:
+            # Lift clear of the worktop before reaching out. Keep the fingertip
+            # high as the camera leaves the button at the cut to the cake.
+            reach = 1.0
+            high = V((-0.24, -0.27, 1.352))
+            target = high.lerp(tip_at - pos, ease(f, 82, 110))
+            a = tip(h, a, r, f, target, reach)
         else:
             a = motion.touch(
                 h,
@@ -901,7 +906,7 @@ for row, actor, beat in [
         cuts[beat] + 3,
     )
 jumps(cam, cam.data)
-if not want:
+if not want or (want and "-" in want[0]):
     draft_review.review(
         out, "birthday", frames, {"roti": h, "slim": slim, "big": big}, cam
     )

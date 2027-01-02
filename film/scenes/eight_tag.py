@@ -8,6 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / "scenes")]
+import draft_review
 from eight_capsule import build, disc, ice, ink, lathe, silver, steel
 from five_audience import NAVY, orb, segment
 from four_kitchen import box, egg, group, kit, mat
@@ -20,7 +21,8 @@ from heroes import rtv02
 from scene import ease, jumps, key, render, shot
 from sets import eight_office, eight_receiver
 
-out, _, half, want = parse(sys.argv)
+audit = 'audit' in sys.argv
+out, _, half, want = parse([a for a in sys.argv if a != 'audit'])
 stop = 396
 sc = kit.stage(bg="#151931")
 sc.render.resolution_percentage = 50 if half else 100
@@ -422,4 +424,7 @@ for f in span(want, stop):
             52 + 9 * lower,
         )
 jumps(cam, cam.data)
-render(out, stop, [], want)
+if not want:
+    draft_review.review(out, "tag", list(span(want, stop)), {"robot": h}, cam)
+if not audit:
+    render(out, stop, [], want)

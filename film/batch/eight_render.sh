@@ -6,7 +6,13 @@ for job in "$@"; do
     unit=${job%%:*}
     part=${job#*:}
     if [[ "$part" == "$unit" ]]; then args=(); else args=("$part"); fi
-    target="../out/film8/render/$part"
+    folder=$part
+    case "$part" in
+      operator) folder=signal ;;
+      trip) folder=journey ;;
+      revenge) folder=rise ;;
+    esac
+    target="../out/film8/render/$folder"
     mkdir -p "$target"
     if test -f "$target/done"; then continue; fi
     echo "start $job"

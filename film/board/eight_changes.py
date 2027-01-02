@@ -40,10 +40,16 @@ def lines():
             "N",
             "The man in America gave the robot orders by radio. Roti blocked the signal. Now the robot couldn't hear him.",
         ),
+        (
+            "rescue8",
+            "N",
+            "The scout was safe on the tram. But Pho-boman was freezing outside. The scout went back for him. He lifted his friend aboard, and the doors shut between them.",
+        ),
+        ("why8", "D", "Why you, Pho-boman?"),
         ("radio", "C", "Or you could just turn the little knob on the side."),
         ("watch", "D", "Watch."),
         ("mic", "C", "Hello? I've lost the picture. Can you still hear me?"),
-        ("eye", "N", "One of the little spiders on the scout had a camera of its own."),
+        ("tapcam", "N", "A spider caught Pho-boman on camera."),
     ]:
         tool("voice", voices[speaker], words, new / f"{k}.mp3")
 
@@ -63,7 +69,11 @@ def revision(rows):
         def line(key, speaker, seconds, k=k):
             return (k, seconds, speaker, "", new / f"{key}.mp3")
 
-        if k == "201":
+        if k == "rescue":
+            yield line("rescue8", "N", 12)
+        elif k == "293":
+            yield line("why8", "D", 3)
+        elif k == "201":
             yield (k, 1.35, "!", t, path)
         elif k == "202":
             yield (k, 0.92, "", "", path)
@@ -81,7 +91,7 @@ def revision(rows):
         elif k == "240" and v == "C" and t.startswith("Hello"):
             yield line("mic", "C", 3.4)
         elif k == "taps":
-            yield ("climb", 1.8, "N", "", new / "eye.mp3")
+            yield ("climb", 1.8, "N", "", new / "tapcam.mp3")
             yield (k, 3, "", "", path)
         else:
             yield k, d, v, t, path

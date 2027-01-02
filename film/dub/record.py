@@ -26,7 +26,8 @@ def source(k):
         name = k.removeprefix("eight_")
         folder = (
             "revisions"
-            if name in {"explain", "watch", "mic", "radio", "eye"}
+            if name
+            in {"explain", "watch", "mic", "radio", "eye", "tapcam", "rescue8", "why8"}
             else "board"
         )
         return OUT.parent / "film8" / folder / (name + ".mp3")

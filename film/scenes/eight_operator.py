@@ -24,6 +24,7 @@ Path(out).mkdir(parents=True, exist_ok=True)
 stop = 421
 sc = kit.stage(bg="#151931")
 sc.eevee.taa_render_samples = 4
+sc.render.dither_intensity = 0
 if half:
     sc.render.resolution_percentage = 50
 kit.sun((0.43, 0.57, -1), 2.65)
@@ -61,9 +62,11 @@ for z in (0.14, 0.34, 0.54, 0.74, 0.94, 1.14, 1.34, 1.54, 1.74, 1.94):
 box(0.032, -0.846, 1.09, 0.053, 0.077, 0.63, ink)
 box(0, -0.845, 1.338, 0.86, 0.072, 0.525, ink)
 box(0, -0.803, 1.338, 0.82, 0.014, 0.47, "#473558")
-display = monitor(root.parent / "out/film8/monitor/shrink/f_0023.png", 0.79, 0.445)
+display = monitor(root.parent / "out/film8/render/rug/f_0152.png", 0.79, 0.445)
 display.location = (0, -0.79, 1.338)
 display.rotation_euler.z = math.pi
+restored = monitor(root.parent / "out/film8/silence/v2/f_0605.png", 0.79, 0.445)
+restored.rotation_euler.z = math.pi
 bars = []
 for i in range(24):
     bars.append(
@@ -121,6 +124,7 @@ frames = list(span(want, stop))
 for f in frames:
     laugh = (1 - ease(f, 1, 25)) * (0.5 + 0.5 * math.sin(f * 0.81))
     outage = 179 <= f <= 266
+    key(restored, f, location=(0, -0.784, 1.338 if f >= 267 else -4))
     shame = ease(f, 321, 353)
     confusion = ease(f, 179, 217) - ease(f, 309, 336)
     key(lamp, f, location=(0, 0, -3 if outage else 0))
@@ -188,7 +192,7 @@ for f in frames:
         hand + V((0.038, 0.077, 0.002)),
         hand + V((-0.043, -0.063, 0.008)),
     )
-    if f < 51 or 179 <= f <= 232:
+    if f < 51 or 179 <= f <= 232 or 325 <= f <= 358:
         shot(cam, f, (0.79, 0.78, 1.466), (0.018, -0.649, 1.204), 33)
     elif f < 123:
         shot(cam, f, (-0.89, -0.79, 1.164), (0.023, -0.13, 1.02), 45)
